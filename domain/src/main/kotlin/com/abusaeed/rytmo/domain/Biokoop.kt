@@ -74,7 +74,12 @@ object Biokoop {
         is BandReply.Minutes -> {
             fun samples(value: (BandMinute) -> Int?) =
                 reply.minutes.mapNotNull { minute -> value(minute)?.let { Sample(minute.time, it.toDouble(), SOURCE) } }
-            DayRaw(samples { it.heartRate }, samples { it.hrv }, samples { it.spo2 })
+            DayRaw(
+                samples { it.heartRate },
+                samples { it.hrv },
+                samples { it.spo2 },
+                bandSteps = samples { it.steps },
+            )
         }
         is BandReply.Sleep -> DayRaw(sleep = reply.sessions)
         is BandReply.Stress -> DayRaw(stress = reply.samples)

@@ -161,6 +161,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("bandAuto", false)
         set(value) = prefs.edit().putBoolean("bandAuto", value).apply()
 
+    /** Up to when the band's minutes have been asked for, in epoch seconds; 0 if never. */
+    var bandWalkedTo: Long
+        get() = prefs.getLong("bandWalkedTo", 0L)
+        set(value) = prefs.edit().putLong("bandWalkedTo", value).apply()
+
     // Things done without being asked each time. All off until switched on.
     var bandBackground: Boolean
         get() = prefs.getBoolean("bandBackground", false)

@@ -6,6 +6,7 @@ import android.util.Log
 import com.abusaeed.rytmo.data.BandLink
 import com.abusaeed.rytmo.data.BandPart
 import com.abusaeed.rytmo.data.BandReader
+import com.abusaeed.rytmo.data.walkedTo
 import com.abusaeed.rytmo.data.FoundDevice
 import com.abusaeed.rytmo.data.LinkStep
 import com.abusaeed.rytmo.data.Settings
@@ -130,7 +131,11 @@ class BandController(
             try {
                 BandReader.busy.withLock {
                     if (link.step != LinkStep.READY && !link.connect(address)) return@launch
-                    BandReader.ask(link) { part, day, got ->
+                    val walked = BandReader.ask(
+                        link,
+                        settings.walkedTo(),
+                        note = { line -> mutable.update { it.copy(notes = it.notes + line) } },
+                    ) { part, day, got ->
                         mutable.update {
                             it.copy(
                                 answered = it.answered + (part to (got || it.answered[part] == true)),
@@ -140,6 +145,7 @@ class BandController(
                     }
                     val found = BandReader.trim(mutable.value.found)
                     if (!found.isEmpty) save(found)
+                    settings.bandWalkedTo = walked.epochSecond
                     mutable.update { it.copy(readAt = Instant.now()) }
                 }
             } catch (e: CancellationException) {

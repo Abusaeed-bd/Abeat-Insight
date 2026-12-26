@@ -69,21 +69,29 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
         SyncResult(stored(), health.day(granted, today, zone).withBand(band, zone))
     }
 
-    private suspend fun saveReadings(raw: RawData, zone: ZoneId, first: LocalDate, bandStress: List<Sample> = emptyList()) {
+    private suspend fun saveReadings(
+        raw: RawData,
+        zone: ZoneId,
+        first: LocalDate,
+        bandStress: List<Sample> = emptyList(),
+        bandSteps: List<Sample> = emptyList(),
+    ) {
         val heartRate = raw.heartRate.groupBy { it.time.atZone(zone).toLocalDate() }
         val hrv = raw.hrv.groupBy { it.time.atZone(zone).toLocalDate() }
         val spo2 = raw.spo2.groupBy { it.time.atZone(zone).toLocalDate() }
         val sleep = raw.sleep.groupBy { it.end.atZone(zone).toLocalDate() }
         val stress = bandStress.groupBy { it.time.atZone(zone).toLocalDate() }
+        val minuteSteps = bandSteps.groupBy { it.time.atZone(zone).toLocalDate() }
         writing.withLock {
             val saved = dao.raw().associateBy { it.date }
-            (heartRate.keys + hrv.keys + spo2.keys + sleep.keys + stress.keys).filter { !it.isBefore(first) }.forEach { date ->
+            (heartRate.keys + hrv.keys + spo2.keys + sleep.keys + stress.keys + minuteSteps.keys).filter { !it.isBefore(first) }.forEach { date ->
                 val new = DayRaw(
                     heartRate[date].orEmpty(),
                     hrv[date].orEmpty(),
                     spo2[date].orEmpty(),
                     sleep[date].orEmpty(),
                     stress[date].orEmpty(),
+                    minuteSteps[date].orEmpty(),
                 )
                 val old = saved[date.toString()]?.let { RawCodec.decode(it.data) }
                 val merged = (old ?: DayRaw()).plus(new)
@@ -100,6 +108,7 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
             zone,
             LocalDate.MIN,
             readings.stress,
+            readings.bandSteps,
         )
     }
 

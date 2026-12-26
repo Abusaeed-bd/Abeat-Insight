@@ -28,10 +28,8 @@ import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.ThemeChoice
 import com.abusaeed.rytmo.domain.AdviceKind
-import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.Feel
 import com.abusaeed.rytmo.domain.RawCodec
-import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.Sex
 import com.abusaeed.rytmo.domain.Verify
 import com.abusaeed.rytmo.domain.DayData
@@ -471,13 +469,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val steps = runCatching {
                     health.read(health.granted(), first.atStartOfDay(zone).toInstant(), Instant.now()).steps
                 }.getOrDefault(emptyList())
-                val bandSteps = band.state.value.minutes.mapNotNull { minute ->
-                    minute.steps?.takeIf { it > 0 }?.let { Sample(minute.time, it.toDouble(), Biokoop.SOURCE) }
-                }
                 withContext(Dispatchers.IO) {
                     val days = database.days().raw().filter { it.date >= first.toString() }
                         .associate { LocalDate.parse(it.date) to RawCodec.decode(it.data) }
-                    val text = Verify.report(days, steps, bandSteps, today, zone)
+                    val text = Verify.report(days, steps, days.values.flatMap { it.bandSteps }, today, zone)
                     val stream = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
                     requireNotNull(stream).bufferedWriter().use { it.write(text) }
                 }
