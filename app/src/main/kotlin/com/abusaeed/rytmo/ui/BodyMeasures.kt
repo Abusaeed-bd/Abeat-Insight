@@ -169,7 +169,7 @@ fun MeasuresCard(profile: Profile, notes: Notes, viewModel: HomeViewModel) {
             resting?.let {
                 Line(tr("Used at complete rest, a day", "পুরো বিশ্রামে দিনে খরচ"), "≈ ${energyText(it.toDouble(), prefs.energyUnit)}", sub = tr("An estimate", "আনুমানিক"))
             }
-            Muted(tr("Sex, only for the resting energy estimate (optional)", "লিঙ্গ, শুধু বিশ্রামের ক্যালরি আন্দাজের জন্য (ইচ্ছা হলে)"))
+            Muted(tr("Gender, only for the resting energy estimate (optional)", "জেন্ডার, শুধু বিশ্রামের ক্যালরি আন্দাজের জন্য (ইচ্ছা হলে)"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Sex.MALE to tr("Male", "পুরুষ"), Sex.FEMALE to tr("Female", "নারী")).forEach { (sex, name) ->
                     FilterChip(

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.R
 import com.abusaeed.rytmo.domain.HeightUnit
+import com.abusaeed.rytmo.domain.Sex
 import com.abusaeed.rytmo.domain.Units
 import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.LocalDate
@@ -70,6 +71,12 @@ fun ProfileScreen(profile: Profile, notes: Notes, viewModel: HomeViewModel, onBa
             },
             onClick = { ask = Ask.BORN },
         )
+        Divide()
+        ChoiceRow(
+            tr("Gender", "জেন্ডার"),
+            listOf(null to notSet, Sex.MALE to tr("Male", "পুরুষ"), Sex.FEMALE to tr("Female", "নারী")),
+            profile.sex,
+        ) { viewModel.saveProfile(profile.copy(sex = it)) }
         Divide()
         SettingRow(
             tr("Height", "উচ্চতা"),
