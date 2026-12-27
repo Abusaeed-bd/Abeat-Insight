@@ -213,7 +213,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun readPrefs() = Prefs(
         settings.heightUnit, settings.weightUnit, settings.distanceUnit,
-        settings.energyUnit, settings.theme, settings.accent, settings.weekStart, settings.largeText,
+        settings.energyUnit, settings.theme, settings.accent, settings.largeText, settings.weekStart,
     )
 
     private val mutablePrefs = MutableStateFlow(readPrefs())
