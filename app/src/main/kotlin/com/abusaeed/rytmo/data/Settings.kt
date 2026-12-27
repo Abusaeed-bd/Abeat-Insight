@@ -11,11 +11,6 @@ import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-enum class ThemeChoice { DARK, LIGHT, SYSTEM }
-
-/** The colour the app is dressed in. */
-enum class Accent { GREEN, OCEAN, PLUM, SUNSET, ROSE, GRAPHITE }
-
 /** Choices the user makes. Kept in the same file as the language. */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -88,14 +83,6 @@ class Settings(context: Context) {
     var foodPhotoAgreed: Boolean
         get() = prefs.getBoolean("foodPhotoAgreed", false)
         set(value) = prefs.edit().putBoolean("foodPhotoAgreed", value).apply()
-
-    var accent: Accent
-        get() = choice("accent", Accent.OCEAN)
-        set(value) = prefs.edit().putString("accent", value.name).apply()
-
-    var theme: ThemeChoice
-        get() = choice("theme", ThemeChoice.DARK)
-        set(value) = prefs.edit().putString("theme", value.name).apply()
 
     /** Words a size up, on top of the phone's own text size. */
     var largeText: Boolean

@@ -61,7 +61,7 @@ object BackupFile {
                 .put("heightCm", settings.heightCm.toDouble()).put("stepGoal", settings.stepGoal)
                 .put("heightUnit", settings.heightUnit.name).put("weightUnit", settings.weightUnit.name)
                 .put("distanceUnit", settings.distanceUnit.name).put("energyUnit", settings.energyUnit.name)
-                .put("theme", settings.theme.name).put("accent", settings.accent.name).put("weekStart", settings.weekStart.name)
+                .put("weekStart", settings.weekStart.name)
                 .put("coach", settings.coachMemory),
         )
         GZIPOutputStream(out).bufferedWriter().use { it.write(root.toString()) }
@@ -141,8 +141,6 @@ object BackupFile {
         named("weightUnit", WeightUnit.entries)?.let { settings.weightUnit = it }
         named("distanceUnit", DistanceUnit.entries)?.let { settings.distanceUnit = it }
         named("energyUnit", EnergyUnit.entries)?.let { settings.energyUnit = it }
-        named("theme", ThemeChoice.entries)?.let { settings.theme = it }
-        named("accent", Accent.entries)?.let { settings.accent = it }
         named("weekStart", DayOfWeek.values().toList())?.let { settings.weekStart = it }
         settings.coachMemory = o.optString("coach")
     }

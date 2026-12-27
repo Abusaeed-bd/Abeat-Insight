@@ -73,16 +73,21 @@ fun Greeting(name: String, onProfile: () -> Unit) {
         in 12..16 -> tr("Good afternoon,", "শুভ অপরাহ্ন,")
         else -> tr("Good evening,", "শুভ সন্ধ্যা,")
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val face = RoundedCornerShape(18.dp)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(name, 54, Modifier.clip(face).border(1.dp, Palette.Edge, face).clickable(onClick = onProfile))
         Column(Modifier.weight(1f)) {
             Text("$hello ${DAY.format(LocalDate.now())}", color = Palette.Muted, fontSize = 13.sp)
             Text(
                 name.ifBlank { "Abeat" },
-                fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 34.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 32.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        Avatar(name, 46, Modifier.clip(CircleShape).border(1.dp, Palette.Brand, CircleShape).clickable(onClick = onProfile))
     }
 }
 
@@ -176,31 +181,27 @@ private fun Tab.glyph() = when (this) {
     Tab.INSIGHTS -> Glyph.INSIGHTS
 }
 
-/** The bar sits below the page; the chosen tab sits on a soft pill. */
+/** The bar sits below the page; a small dot marks the chosen tab. */
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
-    Box(Modifier.fillMaxWidth().background(Palette.Bg).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth().card(shape).padding(vertical = 8.dp),
-        ) {
-            Tab.entries.forEach { tab ->
-                val on = tab == selected
-                val pill by animateColorAsState(Palette.Brand.copy(alpha = if (on) 0.22f else 0f), label = "pill")
-                val content = if (on) Palette.Brand else Palette.NavInk
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(selected = on, role = Role.Tab) { onSelect(tab) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Box(Modifier.size(44.dp, 30.dp).clip(CircleShape).background(pill), contentAlignment = Alignment.Center) {
-                        ArtIcon(tab.glyph(), content, 26.dp, play = if (on) Play.LOOP else Play.STILL)
-                    }
-                    Text(
-                        tr(tab.en, tab.bn), color = content, fontSize = 11.5.sp,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
+    Row(
+        Modifier.fillMaxWidth().background(Palette.BgEnd).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        Tab.entries.forEach { tab ->
+            val on = tab == selected
+            val content = if (on) Palette.Ink else Palette.NavInk
+            val dot by animateColorAsState(if (on) Palette.Sky else Color.Transparent, label = "dot")
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                ArtIcon(tab.glyph(), content, 26.dp, play = if (on) Play.LOOP else Play.STILL)
+                Text(
+                    tr(tab.en, tab.bn), color = content, fontSize = 11.5.sp,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Box(Modifier.size(5.dp).clip(CircleShape).background(dot))
             }
         }
     }

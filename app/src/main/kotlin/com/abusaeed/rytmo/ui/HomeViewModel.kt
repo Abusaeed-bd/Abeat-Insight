@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import com.abusaeed.rytmo.background.Background
 import com.abusaeed.rytmo.background.SummaryWidget
 import com.abusaeed.rytmo.background.TripRecorder
-import com.abusaeed.rytmo.data.Accent
 import com.abusaeed.rytmo.data.BackupFile
 import com.abusaeed.rytmo.data.FeedbackEntity
 import com.abusaeed.rytmo.data.FoodPhoto
@@ -22,7 +21,6 @@ import com.abusaeed.rytmo.data.ProfilePhoto
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
-import com.abusaeed.rytmo.data.ThemeChoice
 import com.abusaeed.rytmo.data.TripEntity
 import com.abusaeed.rytmo.data.TripStore
 import com.abusaeed.rytmo.domain.AdviceKind
@@ -84,8 +82,6 @@ data class Prefs(
     val weightUnit: WeightUnit = WeightUnit.KG,
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val energyUnit: EnergyUnit = EnergyUnit.KCAL,
-    val theme: ThemeChoice = ThemeChoice.DARK,
-    val accent: Accent = Accent.OCEAN,
     val largeText: Boolean = false,
     val weekStart: DayOfWeek = DayOfWeek.SATURDAY,
 )
@@ -217,7 +213,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun readPrefs() = Prefs(
         settings.heightUnit, settings.weightUnit, settings.distanceUnit,
-        settings.energyUnit, settings.theme, settings.accent, settings.largeText, settings.weekStart,
+        settings.energyUnit, settings.largeText, settings.weekStart,
     )
 
     private val mutablePrefs = MutableStateFlow(readPrefs())
@@ -228,10 +224,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings.weightUnit = prefs.weightUnit
         settings.distanceUnit = prefs.distanceUnit
         settings.energyUnit = prefs.energyUnit
-        settings.theme = prefs.theme
-        val recoloured = settings.accent != prefs.accent
-        settings.accent = prefs.accent
-        if (recoloured) viewModelScope.launch { SummaryWidget.refresh(getApplication()) }
         settings.weekStart = prefs.weekStart
         settings.largeText = prefs.largeText
         mutablePrefs.value = prefs

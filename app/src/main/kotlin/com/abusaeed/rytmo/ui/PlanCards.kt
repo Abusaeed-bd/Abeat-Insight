@@ -88,7 +88,7 @@ fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
         }
         Muted(
             if (target.fromRecovery) {
-                tr("From your usual load and today's Recovery. A draft, of ${Load.SCALE.toInt()}.", "আপনার সাধারণ লোড ও আজকের Recovery থেকে। খসড়া, ${Load.SCALE.toInt()}-এর মধ্যে।")
+                tr("From your usual load and today's Recovery. An estimate, of ${Load.SCALE.toInt()}.", "আপনার সাধারণ লোড ও আজকের Recovery থেকে। আনুমানিক, ${Load.SCALE.toInt()}-এর মধ্যে।")
             } else {
                 tr("From your usual load. Recovery will be counted once it is ready.", "আপনার সাধারণ লোড থেকে। Recovery তৈরি হলে সেটাও ধরা হবে।")
             },
@@ -131,7 +131,7 @@ fun ResilienceCard(state: HomeState, profile: Profile) {
                 part(tr("Nights within your usual", "স্বাভাবিকের মধ্যে থাকা রাত"), result.signals)
                 part(tr("Sleep against need", "দরকারের তুলনায় ঘুম"), result.sleep)
                 result.regular?.let { part(tr("Regular timing", "নিয়মিততা"), it) }
-                Muted(tr("Over the last 14 nights. A draft, not a medical measure.", "গত ১৪ রাতের হিসাব। খসড়া, চিকিৎসার মাপ নয়।"))
+                Muted(tr("Over the last 14 nights. An estimate, not a medical measure.", "গত ১৪ রাতের হিসাব। আনুমানিক, চিকিৎসার মাপ নয়।"))
             }
         }
     }

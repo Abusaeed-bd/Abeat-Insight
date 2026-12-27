@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.BmiBand
 import com.abusaeed.rytmo.domain.Body
 import com.abusaeed.rytmo.domain.HeightUnit
-import com.abusaeed.rytmo.domain.Sex
 import com.abusaeed.rytmo.domain.Units
 import com.abusaeed.rytmo.domain.WaistBand
 import com.abusaeed.rytmo.domain.Weighing
@@ -169,15 +167,8 @@ fun MeasuresCard(profile: Profile, notes: Notes, viewModel: HomeViewModel) {
             resting?.let {
                 Line(tr("Used at complete rest, a day", "পুরো বিশ্রামে দিনে খরচ"), "≈ ${energyText(it.toDouble(), prefs.energyUnit)}", sub = tr("An estimate", "আনুমানিক"))
             }
-            Muted(tr("Gender, only for the resting energy estimate (optional)", "জেন্ডার, শুধু বিশ্রামের ক্যালরি আন্দাজের জন্য (ইচ্ছা হলে)"))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Sex.MALE to tr("Male", "পুরুষ"), Sex.FEMALE to tr("Female", "নারী")).forEach { (sex, name) ->
-                    FilterChip(
-                        selected = profile.sex == sex,
-                        onClick = { viewModel.saveProfile(profile.copy(sex = if (profile.sex == sex) null else sex)) },
-                        label = { Text(name) },
-                    )
-                }
+            if (profile.sex == null && latest != null) {
+                Muted(tr("Add your gender in Profile to see the resting energy estimate.", "বিশ্রামের ক্যালরি আন্দাজ দেখতে Profile-এ জেন্ডার দিন।"))
             }
         }
     }

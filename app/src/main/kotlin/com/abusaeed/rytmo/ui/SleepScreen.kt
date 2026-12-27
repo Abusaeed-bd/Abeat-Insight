@@ -73,7 +73,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                 val bed = day.bedTime
                 val wake = day.wakeTime
                 val times = if (bed != null && wake != null) "${clock(bed)} – ${clock(wake)} · " else ""
-                Text(times + tr("Score ${score.score} (draft)", "স্কোর ${score.score} (খসড়া)"), color = Palette.Brand, fontSize = 14.sp)
+                Text(times + tr("Score ${score.score} (estimate)", "স্কোর ${score.score} (আনুমানিক)"), color = Palette.Brand, fontSize = 14.sp)
                 if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
             }
         }
@@ -219,7 +219,7 @@ private fun BedReminder() {
         if (on) {
             Pill(tr("Reminder on ✓", "মনে করানো চালু ✓"), Palette.Brand)
         } else {
-            SageButton(tr("Remind me", "মনে করিয়ে দিন"), {
+            PillButton(tr("Remind me", "মনে করিয়ে দিন"), {
                 if (!Notices.allowed(context) && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else switchOn()
             })

@@ -9,65 +9,86 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.R
-import com.abusaeed.rytmo.data.Accent
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * A plain midnight page at night and a pale one by day, so that words read well. The accent the
- * user picked colours only buttons, icons and highlights. [Good], [Warn] and [Bad] are only for how
- * something is going, and every other one names a subject. [dark] and [accent] are set once, before
- * the screen is built. Changing either rebuilds the screen.
+ * One look, built on five blues: navy #001B48, deep #02457A, ocean #018ABE, sky #97CADB and
+ * mist #D6E8EE. The page runs from navy down to deep blue with frosted cards on it, and a few
+ * things that ask for attention sit on mist (see [Paper]). [Good], [Warn] and [Bad] are only for
+ * how something is going, and every other colour names a subject.
  */
 object Palette {
-    var dark = true
-    var accent = Accent.OCEAN
+    val Navy = Color(0xFF001B48)
+    val Deep02 = Color(0xFF02457A)
+    val Ocean = Color(0xFF018ABE)
+    val Sky = Color(0xFF97CADB)
+    val Mist = Color(0xFFD6E8EE)
 
-    val look get() = lookOf(accent)
-    private val tones get() = if (dark) look.night else look.day
+    /** The page, top and bottom. */
+    val Bg = Navy
+    val BgEnd = Color(0xFF023766)
 
-    private fun pick(night: Long, day: Long) = Color(if (dark) night else day)
+    /** The frosted face of a card, and its edge. */
+    val Glass = Color(0x18D6E8EE)
+    val GlassStrong = Color(0x26D6E8EE)
+    val Edge = Color(0x2697CADB)
 
-    val Bg get() = pick(0xFF0B0F14, 0xFFEEF2F6)
-    /** Cards, dialogs and menus. */
-    val Card get() = pick(0xFF161C24, 0xFFFFFFFF)
+    /** Solid surfaces: dialogs and menus. */
+    val Card = Color(0xFF0B3260)
     /** A step above a card: empty tracks, the box round a choice. */
-    val Elevated get() = pick(0xFF222B36, 0xFFE4EAF0)
-    val Line get() = pick(0xFF313C49, 0xFFD5DEE6)
-    val Ink get() = pick(0xFFF5F7FA, 0xFF0F1C26)
-    val Muted get() = pick(0xFFC2CAD4, 0xFF43586A)
-    val NavInk get() = Muted
+    val Elevated = Color(0xFF184678)
+    val Line = Color(0x3897CADB)
+    val Ink = Color(0xFFFFFFFF)
+    val Muted = Color(0xFFC3DDEA)
+    val NavInk = Color(0xFFA9C6DA)
 
-    val Brand get() = Color(tones.brand)
-    val OnBrand get() = Color(tones.onBrand)
-    val BrandSoft get() = Color(tones.brandSoft)
+    val Brand = Color(0xFFA6D8EA)
+    val OnBrand = Navy
+    val BrandSoft = Color(0xFF0A5C92)
 
-    val Good get() = pick(0xFF7FE39A, 0xFF15803D)
-    val Warn get() = pick(0xFFF4C45E, 0xFF8F5300)
-    val Bad get() = pick(0xFFFF9B90, 0xFFB4232A)
+    val Good = Color(0xFF8CEBAA)
+    val Warn = Color(0xFFFFD07A)
+    val Bad = Color(0xFFFFB1A6)
 
-    val Sleep get() = Color(tones.sleep)
-    val Rem get() = Color(tones.rem)
-    val Deep get() = Color(tones.deep)
-    val Awake get() = pick(0xFFF5F7FA, 0xFF8A969F)
-    val Heart get() = pick(0xFFF3AE9B, 0xFFB4473A)
-    val Hrv get() = pick(0xFFD9C2F0, 0xFF74479C)
-    val Oxygen get() = pick(0xFF8FD9C8, 0xFF0F766E)
-    val Move get() = pick(0xFFF4D58A, 0xFF8A6000)
-    val MoveDeep get() = pick(0xFFF2A96B, 0xFFA64B12)
-    val Energy get() = pick(0xFFBFE07A, 0xFF4D7C0F)
+    val Sleep = Color(0xFFB9E2F0)
+    val Rem = Color(0xFF52B7DE)
+    val Deep = Color(0xFF2A9ECF)
+    val Awake = Color(0xFFFFFFFF)
+    val Heart = Color(0xFFFFB4A2)
+    val Hrv = Color(0xFFDCC6F5)
+    val Oxygen = Color(0xFF86E3D4)
+    val Move = Color(0xFFF6D98E)
+    val MoveDeep = Color(0xFFF5AE70)
+    val Energy = Color(0xFFCDEB8B)
 
     /** Heart rate zones 1 to 5, stronger as the effort rises. */
     fun zone(number: Int) = when (number) {
-        1 -> pick(0xFFFFD9BD, 0xFFB8660F)
-        2 -> pick(0xFFFFBE8C, 0xFFA8560C)
-        3 -> pick(0xFFFF9F5A, 0xFF96480A)
-        4 -> pick(0xFFFF7F3F, 0xFF833B08)
-        else -> pick(0xFFF2611D, 0xFF6E2F06)
+        1 -> Color(0xFFFFD9BD)
+        2 -> Color(0xFFFFBE8C)
+        3 -> Color(0xFFFF9F5A)
+        4 -> Color(0xFFFF7F3F)
+        else -> Color(0xFFF2611D)
     }
 }
+
+/** The colours of things written on a mist card. */
+object Paper {
+    val Face = Palette.Mist
+    val Tile = Color(0xFFEAF3F7)
+    val Ink = Palette.Navy
+    val Muted = Color(0xFF2B5078)
+    val Line = Color(0xFFA9C8D9)
+    val Brand = Palette.Deep02
+    val Good = Color(0xFF0B6130)
+    val Warn = Color(0xFF7E4400)
+    val Bad = Color(0xFF9E1B23)
+}
+
+/** True inside a mist card, where the bright colours of the page would be too faint. */
+val LocalPaper = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalTextApi::class)
 private fun family(font: Int) = FontFamily(
@@ -76,10 +97,10 @@ private fun family(font: Int) = FontFamily(
     },
 )
 
-/** Outfit for numbers, Lora for headings, Plus Jakarta Sans for everything else. Bangla uses the phone's font. */
+/** Outfit for numbers, Plus Jakarta Sans for everything else. Bangla uses the phone's font. */
 val NumberFont = family(R.font.outfit)
-val HeadingFont = FontFamily(Font(R.font.lora_medium, FontWeight.Medium), Font(R.font.lora_semibold, FontWeight.SemiBold))
 private val TextFont = family(R.font.jakarta)
+val HeadingFont = TextFont
 
 private fun Typography.inTextFont() = Typography(
     displayLarge = displayLarge.copy(fontFamily = TextFont),
@@ -101,9 +122,8 @@ private fun Typography.inTextFont() = Typography(
 
 @Composable
 fun RytmoTheme(content: @Composable () -> Unit) {
-    val base = if (Palette.dark) darkColorScheme() else lightColorScheme()
     MaterialTheme(
-        colorScheme = base.copy(
+        colorScheme = darkColorScheme().copy(
             primary = Palette.Brand,
             onPrimary = Palette.OnBrand,
             secondaryContainer = Palette.BrandSoft,

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -240,7 +242,7 @@ fun TodayScreen(
     Rise(8) {
         val now = energy?.last()?.second
         TintCard {
-            CardHead(tr("Energy (draft)", "এনার্জি (খসড়া)"), Glyph.ENERGY, Palette.Energy) {
+            CardHead(tr("Energy (estimate)", "এনার্জি (আনুমানিক)"), Glyph.ENERGY, Palette.Energy) {
                 BigValue(now?.let { up(it).toString() } ?: "—", size = 24)
             }
             Spacer(Modifier.height(8.dp))
@@ -273,7 +275,7 @@ fun TodayScreen(
 
     CoachCards(state, profile, notes, viewModel)
 
-    Panel {
+    PaperCard {
         Heading(tr("Last night’s body signals", "গত রাতের শরীরের সংকেত"))
         VitalLine("HRV", "ms", HealthMonitor.check(date, state.days, 3.0) { it.hrvMs }) { open(Tab.BODY) }
         VitalLine(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), "bpm", HealthMonitor.check(date, state.days, 2.0) { it.sleepHr }) {
@@ -315,15 +317,22 @@ fun VitalLine(name: String, unit: String, vital: Vital, onClick: () -> Unit) {
 }
 
 @Composable
-fun vitalWord(vital: Vital): Pair<String, Color> = when (vital.status) {
-    VitalStatus.IN_RANGE -> tr("In your usual range", "আপনার স্বাভাবিক সীমায়") to Palette.Good
-    VitalStatus.ABOVE -> tr("Above your usual", "স্বাভাবিকের চেয়ে বেশি") to Palette.Warn
-    VitalStatus.BELOW -> tr("Below your usual", "স্বাভাবিকের চেয়ে কম") to Palette.Warn
-    VitalStatus.LEARNING -> tr(
-        "Learning your range: ${vital.nights}/${HealthMonitor.MIN_NIGHTS} nights",
-        "সীমা শিখছি: ${vital.nights}/${HealthMonitor.MIN_NIGHTS} রাত",
-    ) to Palette.Ink
-    VitalStatus.MISSING -> tr("No reading last night", "গত রাতে রিডিং নেই") to Palette.Muted
+fun vitalWord(vital: Vital): Pair<String, Color> {
+    val paper = LocalPaper.current
+    val good = if (paper) Paper.Good else Palette.Good
+    val warn = if (paper) Paper.Warn else Palette.Warn
+    val plain = LocalContentColor.current
+    val faint = MaterialTheme.colorScheme.onSurfaceVariant
+    return when (vital.status) {
+        VitalStatus.IN_RANGE -> tr("In your usual range", "আপনার স্বাভাবিক সীমায়") to good
+        VitalStatus.ABOVE -> tr("Above your usual", "স্বাভাবিকের চেয়ে বেশি") to warn
+        VitalStatus.BELOW -> tr("Below your usual", "স্বাভাবিকের চেয়ে কম") to warn
+        VitalStatus.LEARNING -> tr(
+            "Learning your range: ${vital.nights}/${HealthMonitor.MIN_NIGHTS} nights",
+            "সীমা শিখছি: ${vital.nights}/${HealthMonitor.MIN_NIGHTS} রাত",
+        ) to plain
+        VitalStatus.MISSING -> tr("No reading last night", "গত রাতে রিডিং নেই") to faint
+    }
 }
 
 @Composable
@@ -361,7 +370,7 @@ private fun RecoveryExplained(recovery: Recovery, state: HomeState, profile: Pro
                 if (open) {
                     Muted(
                         tr(
-                            "Compared with your own last 28 days. A draft formula, not a medical measure.",
+                            "Compared with your own last 28 days. An estimate, not a medical measure.",
                             "আপনার নিজের গত ২৮ দিনের সাথে তুলনা। খসড়া সূত্র, চিকিৎসার মাপ নয়।",
                         ),
                     )

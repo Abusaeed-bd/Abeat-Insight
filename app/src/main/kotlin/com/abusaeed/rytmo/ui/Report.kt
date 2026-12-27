@@ -108,7 +108,7 @@ fun ReportCard(days: List<DaySummary>, profile: Profile) {
     val notes = listOf(
         tr("A dash means there was not enough data. It is not zero.", "ড্যাশ মানে যথেষ্ট ডেটা নেই। শূন্য নয়।"),
         tr(
-            "Readings come from a consumer wristband. Scores are drafts and are not a medical assessment.",
+            "Readings come from a consumer wristband. Scores are estimates and are not a medical assessment.",
             "রিডিং সাধারণ wristband-এর। স্কোরগুলো খসড়া, চিকিৎসার মূল্যায়ন নয়।",
         ),
     )
@@ -157,7 +157,7 @@ private suspend fun writeReport(
             val canvas = page.canvas
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             var y = 60f
-            fun write(text: String, x: Float, size: Float, bold: Boolean = false, color: Int = 0xFF13291F.toInt(), room: Float = width - margin - x) {
+            fun write(text: String, x: Float, size: Float, bold: Boolean = false, color: Int = 0xFF001B48.toInt(), room: Float = width - margin - x) {
                 paint.textSize = size
                 paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 paint.color = color
@@ -168,7 +168,7 @@ private suspend fun writeReport(
             }
             write(title, margin, 22f, bold = true)
             y += 20
-            write(subtitle, margin, 11f, color = 0xFF55705F.toInt())
+            write(subtitle, margin, 11f, color = 0xFF33567A.toInt())
             tables.forEach { table ->
                 y += 34
                 write(table.title, margin, 14f, bold = true)
@@ -181,13 +181,13 @@ private suspend fun writeReport(
                         val x = if (i == 0) margin else margin + first + (i - 1) * step
                         write(cell, x, 10.5f, bold = r == 0 && count > 2, room = (if (i == 0) first else step) - 6)
                     }
-                    paint.color = 0xFFD8E2D4.toInt()
+                    paint.color = 0xFFD6E8EE.toInt()
                     canvas.drawLine(margin, y + 6, width - margin, y + 6, paint)
                 }
             }
             y += 36
             notes.forEach {
-                write(it, margin, 9.5f, color = 0xFF55705F.toInt())
+                write(it, margin, 9.5f, color = 0xFF33567A.toInt())
                 y += 15
             }
             document.finishPage(page)

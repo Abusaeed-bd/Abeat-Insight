@@ -24,7 +24,7 @@
     <string name="usual">usual %1$s</string>
     <string name="need">need %1$s</string>
     <string name="how_calculated">How is this calculated?</string>
-    <string name="formula_note">This is a draft formula that will be tuned on your own data. It is not a medical measure.</string>
+    <string name="formula_note">This is an estimate that will be tuned on your own data. It is not a medical measure.</string>
     <string name="sleep">Sleep</string>
     <string name="sleep_hr">Sleeping HR</string>
     <string name="hrv_sleep">HRV in sleep</string>

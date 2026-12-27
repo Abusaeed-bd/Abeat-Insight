@@ -1,19 +1,14 @@
 package com.abusaeed.rytmo.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,19 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.abusaeed.rytmo.data.Accent
 import com.abusaeed.rytmo.data.Settings
-import com.abusaeed.rytmo.data.ThemeChoice
 import com.abusaeed.rytmo.domain.CoachTopic
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
@@ -130,12 +119,6 @@ private fun Menu(
     }
 
     val bangla = LocalConfiguration.current.locales[0].language == "bn"
-    val theme = when (prefs.theme) {
-        ThemeChoice.DARK -> tr("Dark", "গাঢ়")
-        ThemeChoice.LIGHT -> tr("Light", "উজ্জ্বল")
-        ThemeChoice.SYSTEM -> tr("Auto", "অটো")
-    }
-    val colour = prefs.accent.label().let { tr(it.first, it.second) }
     val units = listOf(
         if (prefs.heightUnit == HeightUnit.FEET) tr("ft·in", "ফুট") else tr("cm", "সেমি"),
         if (prefs.weightUnit == WeightUnit.KG) tr("kg", "কেজি") else tr("lb", "পাউন্ড"),
@@ -154,7 +137,7 @@ private fun Menu(
         )
         Divide()
         SettingRow(
-            partName(SettingsPart.LOOK), sub = "$theme, $colour, ${if (bangla) "বাংলা" else "English"}",
+            partName(SettingsPart.LOOK), sub = "${if (prefs.largeText) tr("Large text", "বড় লেখা") else tr("Normal text", "সাধারণ লেখা")}, ${if (bangla) "বাংলা" else "English"}",
             onClick = { onPart(SettingsPart.LOOK) }, icon = Glyph.PALETTE, tint = Palette.Hrv,
         )
         Divide()
@@ -272,29 +255,11 @@ private fun LookChoices(viewModel: HomeViewModel, onToggleLanguage: () -> Unit, 
     val prefs = LocalPrefs.current
     Column(Modifier.fillMaxWidth().card()) {
         SegmentRow(
-            tr("Theme", "থিম"), Glyph.CONTRAST, Palette.Sleep,
-            listOf(
-                ThemeChoice.DARK to tr("Dark", "গাঢ়"),
-                ThemeChoice.LIGHT to tr("Light", "উজ্জ্বল"),
-                ThemeChoice.SYSTEM to tr("Auto", "অটো"),
-            ),
-            prefs.theme,
-        ) {
-            viewModel.savePrefs(prefs.copy(theme = it))
-            onAppearanceChanged()
-        }
-        Divide()
-        SegmentRow(
             tr("Text size", "লেখার আকার"), Glyph.RULER, Palette.Energy,
             listOf(false to tr("Normal", "সাধারণ"), true to tr("Large", "বড়")),
             prefs.largeText,
         ) {
             viewModel.savePrefs(prefs.copy(largeText = it))
-            onAppearanceChanged()
-        }
-        Divide()
-        ColourRow(prefs.accent) {
-            viewModel.savePrefs(prefs.copy(accent = it))
             onAppearanceChanged()
         }
         Divide()
@@ -348,45 +313,15 @@ private fun WeatherChoices(viewModel: HomeViewModel) {
     val weather by viewModel.weather.state.collectAsStateWithLifecycle()
     var setup by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().card()) {
-        SettingRow(
-            tr("Weather on Today", "Today-তে আবহাওয়া"), sub = weatherSummary(weather),
-            onClick = { setup = true }, icon = Glyph.CLOUD, tint = Palette.Oxygen,
+        SwitchRow(
+            tr("Weather on Today", "Today-তে আবহাওয়া"), weather.on,
+            { on -> if (on) setup = true else viewModel.weather.turnOff() },
+            sub = weatherSummary(weather), icon = Glyph.CLOUD, tint = Palette.Oxygen,
         )
         if (weather.on) {
             Divide()
-            SettingRow(tr("Turn weather off", "আবহাওয়া বন্ধ করুন"), onClick = viewModel.weather::turnOff, icon = Glyph.EYEOFF, tint = Palette.Muted)
+            SettingRow(tr("Change the place", "জায়গা বদলান"), onClick = { setup = true })
         }
     }
     if (setup) WeatherSetup(viewModel.weather) { setup = false }
-}
-
-/** One round swatch for each colour the app can wear; the chosen one has a ring. */
-@Composable
-private fun ColourRow(selected: Accent, choose: (Accent) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Badge(Glyph.PALETTE, Palette.Brand)
-            Text(tr("Colour of buttons and icons", "বাটন ও আইকনের রং"), Modifier.weight(1f), fontSize = 15.sp)
-            val name = selected.label()
-            Text(tr(name.first, name.second), color = Palette.Muted, fontSize = 14.sp)
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Accent.entries.forEach { accent ->
-                val tones = lookOf(accent).night
-                val name = accent.label()
-                val spoken = tr(name.first, name.second)
-                val on = accent == selected
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .border(2.dp, if (on) Palette.Ink else Color.Transparent, CircleShape)
-                        .padding(5.dp)
-                        .clip(CircleShape)
-                        .background(Color(tones.brand))
-                        .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(accent) }
-                        .semantics { contentDescription = spoken },
-                )
-            }
-        }
-    }
 }

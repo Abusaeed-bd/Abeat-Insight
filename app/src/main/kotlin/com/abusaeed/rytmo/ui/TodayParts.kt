@@ -2,6 +2,7 @@ package com.abusaeed.rytmo.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,22 +38,20 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The pale green button. */
+/** The light button. */
 @Composable
-fun SageButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val tones = if (Palette.dark) Palette.look.night else Palette.look.day
-    val fill = listOf(Color(tones.buttonTop), Color(tones.buttonBottom))
+fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .clip(CircleShape)
-            .background(Brush.verticalGradient(fill))
+            .background(Palette.Mist)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Palette.OnBrand, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text("  →", color = Palette.OnBrand, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Palette.Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text("  →", color = Palette.Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -69,14 +68,19 @@ fun HeroCard(
     onWhy: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().card(strong = true).padding(start = 20.dp, top = 20.dp, bottom = 20.dp, end = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF025E8E), Palette.Deep02)))
+            .border(1.dp, Palette.Edge, RoundedCornerShape(26.dp))
+            .padding(start = 20.dp, top = 20.dp, bottom = 20.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(headline, fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp)
-            Text(advice, color = Palette.Muted, fontSize = 12.5.sp, lineHeight = 18.sp)
-            SageButton(tr("See why", "কেন, দেখুন"), onWhy)
+            Text(advice, color = Palette.Mist, fontSize = 13.sp, lineHeight = 18.sp)
+            PillButton(tr("See why", "কেন, দেখুন"), onWhy)
         }
         val label = tr("Recovery", "রিকভারি")
         Box(
@@ -87,7 +91,7 @@ fun HeroCard(
                 .clickable(onClick = onReplay),
             contentAlignment = Alignment.Center,
         ) {
-            val brand = Palette.Brand
+            val brand = Palette.Mist
             val track = Palette.Line
             Canvas(Modifier.size(140.dp)) {
                 val stroke = 10.dp.toPx()
@@ -103,7 +107,7 @@ fun HeroCard(
             fun fixed(size: Dp): TextUnit = with(density) { size.toSp() }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(centre, fontFamily = NumberFont, fontSize = fixed(46.dp), lineHeight = fixed(52.dp))
-                Text(label, color = Palette.Muted, fontSize = fixed(11.dp), lineHeight = fixed(15.dp))
+                Text(label, color = Palette.Mist, fontSize = fixed(11.dp), lineHeight = fixed(15.dp))
                 Text(word, color = wordColor, fontSize = fixed(13.dp), lineHeight = fixed(18.dp), fontWeight = FontWeight.Bold)
             }
         }
@@ -119,11 +123,12 @@ fun Shortcuts(items: List<Triple<Art, String, () -> Unit>>) {
                 Box(
                     Modifier
                         .size(56.dp, 52.dp)
-                        .card(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Palette.Mist)
                         .semantics { contentDescription = name }
                         .clickable(role = Role.Button, onClick = go),
                     contentAlignment = Alignment.Center,
-                ) { ArtIcon(art, Palette.Ink, 28.dp) }
+                ) { ArtIcon(art, Paper.Ink, 28.dp) }
                 Text(name, color = Palette.Muted, fontSize = 13.sp, maxLines = 1)
             }
         }

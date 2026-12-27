@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -66,7 +67,7 @@ fun Tag(text: String, color: Color = Palette.Muted) {
 }
 
 @Composable
-fun Line(label: String, value: String, sub: String? = null, color: Color = Palette.Ink, onClick: (() -> Unit)? = null) {
+fun Line(label: String, value: String, sub: String? = null, color: Color = LocalContentColor.current, onClick: (() -> Unit)? = null) {
     Row(
         Modifier
             .fillMaxWidth()

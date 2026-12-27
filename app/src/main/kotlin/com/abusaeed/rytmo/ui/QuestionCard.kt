@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -149,59 +150,57 @@ fun QuestionCard(
     if (answered == null) LaunchedEffect(question) { viewModel.questionShown(question) }
 
     val words = CoachWords.of(question)
-    TintCard(Palette.Brand) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardHead(tr("Coach asks", "কোচ জানতে চায়"), Glyph.COACH, Palette.Brand)
-            if (question == CoachQuestion.DID_YOU) {
-                memory.triedYesterday(today)?.let { (asked, answer) ->
-                    CoachWords.of(asked).answers.getOrNull(answer)?.let {
-                        Muted(tr("Yesterday: ", "কালকের পরামর্শ: ") + say(it.reply))
+    PaperCard {
+        CardHead(tr("Coach asks", "কোচ জানতে চায়"), Glyph.COACH, MaterialTheme.colorScheme.primary)
+        if (question == CoachQuestion.DID_YOU) {
+            memory.triedYesterday(today)?.let { (asked, answer) ->
+                CoachWords.of(asked).answers.getOrNull(answer)?.let {
+                    Muted(tr("Yesterday: ", "কালকের পরামর্শ: ") + say(it.reply))
+                }
+            }
+        }
+        Text(say(words.question), fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
+        val choice = parts?.get(2)?.toIntOrNull()
+        if (answered == null || choice == null) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                words.answers.forEachIndexed { index, answer ->
+                    OutlinedButton(
+                        onClick = {
+                            done = "$today|${question.name}|$index"
+                            viewModel.answerQuestion(question, index)
+                            val action = question.actions[index]
+                            val bed = action == ReplyAction.BED_AT_23 || action == ReplyAction.BED_AT_24
+                            if (bed && !Notices.allowed(context) && Build.VERSION.SDK_INT >= 33) {
+                                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(say(answer.label), fontSize = 15.sp) }
+                }
+                if (!question.safety) {
+                    TextButton(onClick = { viewModel.switchQuestions(question.topic, false) }) {
+                        Text(
+                            tr("Stop asking about this", "এই বিষয়ে আর জিজ্ঞেস করবেন না"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                        )
                     }
                 }
             }
-            Text(say(words.question), fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
-            val choice = parts?.get(2)?.toIntOrNull()
-            if (answered == null || choice == null) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    words.answers.forEachIndexed { index, answer ->
-                        OutlinedButton(
-                            onClick = {
-                                done = "$today|${question.name}|$index"
-                                viewModel.answerQuestion(question, index)
-                                val action = question.actions[index]
-                                val bed = action == ReplyAction.BED_AT_23 || action == ReplyAction.BED_AT_24
-                                if (bed && !Notices.allowed(context) && Build.VERSION.SDK_INT >= 33) {
-                                    notify.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text(say(answer.label), fontSize = 15.sp) }
-                    }
-                    if (!question.safety) {
-                        TextButton(onClick = { viewModel.switchQuestions(question.topic, false) }) {
-                            Text(
-                                tr("Stop asking about this", "এই বিষয়ে আর জিজ্ঞেস করবেন না"),
-                                color = Palette.Muted, fontSize = 13.sp,
-                            )
-                        }
-                    }
-                }
-            } else {
-                Muted(say(words.answers[choice].label))
-                Text(say(words.answers[choice].reply), fontSize = 16.sp, lineHeight = 24.sp)
-                if (refused) {
-                    Muted(tr("Without the notification permission I cannot remind you.", "Notification অনুমতি না দিলে মনে করাতে পারব না।"))
-                }
-                val action = question.actions[choice]
-                val next = when (action) {
-                    ReplyAction.REPORT -> tr("Make the report", "রিপোর্ট বানান")
-                    ReplyAction.BREATHE -> tr("Open Activity", "Activity খুলুন")
-                    ReplyAction.WEIGH -> tr("Open Body", "Body খুলুন")
-                    ReplyAction.BAND -> tr("Open the band page", "ব্যান্ডের পাতা খুলুন")
-                    else -> null
-                }
-                if (next != null) Button(onClick = { follow(action) }, Modifier.heightIn(min = 48.dp)) { Text(next) }
+        } else {
+            Muted(say(words.answers[choice].label))
+            Text(say(words.answers[choice].reply), fontSize = 16.sp, lineHeight = 24.sp)
+            if (refused) {
+                Muted(tr("Without the notification permission I cannot remind you.", "Notification অনুমতি না দিলে মনে করাতে পারব না।"))
             }
+            val action = question.actions[choice]
+            val next = when (action) {
+                ReplyAction.REPORT -> tr("Make the report", "রিপোর্ট বানান")
+                ReplyAction.BREATHE -> tr("Open Activity", "Activity খুলুন")
+                ReplyAction.WEIGH -> tr("Open Body", "Body খুলুন")
+                ReplyAction.BAND -> tr("Open the band page", "ব্যান্ডের পাতা খুলুন")
+                else -> null
+            }
+            if (next != null) Button(onClick = { follow(action) }, Modifier.heightIn(min = 48.dp)) { Text(next) }
         }
     }
 }

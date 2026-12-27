@@ -75,7 +75,7 @@ fun ActivityScreen(
                         Modifier.padding(top = 6.dp),
                         color = Palette.MoveDeep, fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = 32.sp,
                     )
-                    Muted(tr("load, of 21 (draft)", "লোড, ২১-এর মধ্যে (খসড়া)"))
+                    Muted(tr("load, of 21 (estimate)", "লোড, ২১-এর মধ্যে (আনুমানিক)"))
                 }
             }
         }

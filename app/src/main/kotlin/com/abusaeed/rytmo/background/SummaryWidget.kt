@@ -12,7 +12,6 @@ import com.abusaeed.rytmo.MainActivity
 import com.abusaeed.rytmo.R
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
-import com.abusaeed.rytmo.ui.lookOf
 import com.abusaeed.rytmo.data.toDomain
 import com.abusaeed.rytmo.domain.Recovery
 import com.abusaeed.rytmo.domain.RecoveryScore
@@ -69,16 +68,7 @@ class SummaryWidget : AppWidgetProvider() {
                 R.id.widget_root,
                 PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
             )
-            // The figures wear the chosen colour, always in its dark form.
-            val tones = lookOf(settings.accent).night
-            views.setTextColor(R.id.widget_recovery, tones.brand.toInt())
-            views.setTextColor(R.id.widget_sleep, tones.sleep.toInt())
-            listOf(R.id.widget_recovery_label, R.id.widget_sleep_label, R.id.widget_load_label)
-                .forEach { views.setTextColor(it, LABEL) }
             manager.updateAppWidget(ids, views)
         }
     }
 }
-
-/** The widget's small labels, on its midnight face. */
-private const val LABEL = -0x3d352c

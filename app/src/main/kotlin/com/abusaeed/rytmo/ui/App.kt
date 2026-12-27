@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -69,7 +70,7 @@ fun RytmoApp(
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val photo by viewModel.photo.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalPrefs provides prefs, LocalPhoto provides photo) {
-        Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Palette.Bg, Palette.BgEnd)))) {
             CompositionLocalProvider(LocalContentColor provides Palette.Ink) {
                 Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
             }
