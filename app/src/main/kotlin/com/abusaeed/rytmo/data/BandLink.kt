@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -145,7 +146,7 @@ class BandLink(private val context: Context) {
         val line = gatt ?: return false
         val type = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         return if (Build.VERSION.SDK_INT >= 33) {
-            line.writeCharacteristic(characteristic, value, type) == 0
+            line.writeCharacteristic(characteristic, value, type) == BluetoothStatusCodes.SUCCESS
         } else {
             characteristic.writeType = type
             characteristic.value = value
@@ -167,7 +168,7 @@ class BandLink(private val context: Context) {
         line.setCharacteristicNotification(notify, true)
         val descriptor = notify.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
         val asked = descriptor != null && if (Build.VERSION.SDK_INT >= 33) {
-            line.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == 0
+            line.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
         } else {
             descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             line.writeDescriptor(descriptor)
