@@ -16,32 +16,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Frosted glass over a soft backdrop, in the accent the user picked; dark at night, pale by day.
- * [Good], [Warn] and [Bad] are only for how something is going, [Brand] only for the app itself, and
- * every other one names a subject. [dark] and [accent] are set once, before the screen is built.
- * Changing either rebuilds the screen.
+ * A plain midnight page at night and a pale one by day, so that words read well. The accent the
+ * user picked colours only buttons, icons and highlights. [Good], [Warn] and [Bad] are only for how
+ * something is going, and every other one names a subject. [dark] and [accent] are set once, before
+ * the screen is built. Changing either rebuilds the screen.
  */
 object Palette {
     var dark = true
-    var accent = Accent.GREEN
+    var accent = Accent.OCEAN
 
     val look get() = lookOf(accent)
     private val tones get() = if (dark) look.night else look.day
 
     private fun pick(night: Long, day: Long) = Color(if (dark) night else day)
 
-    /** A colour of the accent, see through to the degree given. */
-    private fun clear(value: Long, night: Float, day: Float) = Color(value).copy(alpha = if (dark) night else day)
-
-    val Bg get() = Color(tones.bottom)
-    /** Solid, for dialogs and menus. Cards on the page are glass, see [glass]. */
-    val Card get() = Color(tones.card)
-    val Elevated get() = Color(tones.elevated)
-    /** Borders and empty tracks. See-through, so it sits well on glass. */
-    val Line get() = clear(tones.edge, 0.18f, 0.14f)
-    val NavInk get() = Color(tones.navInk)
-    val Ink get() = Color(tones.ink)
-    val Muted get() = Color(tones.muted)
+    val Bg get() = pick(0xFF0B0F14, 0xFFEEF2F6)
+    /** Cards, dialogs and menus. */
+    val Card get() = pick(0xFF161C24, 0xFFFFFFFF)
+    /** A step above a card: empty tracks, the box round a choice. */
+    val Elevated get() = pick(0xFF222B36, 0xFFE4EAF0)
+    val Line get() = pick(0xFF313C49, 0xFFD5DEE6)
+    val Ink get() = pick(0xFFF5F7FA, 0xFF0F1C26)
+    val Muted get() = pick(0xFFC2CAD4, 0xFF43586A)
+    val NavInk get() = Muted
 
     val Brand get() = Color(tones.brand)
     val OnBrand get() = Color(tones.onBrand)
@@ -54,7 +51,7 @@ object Palette {
     val Sleep get() = Color(tones.sleep)
     val Rem get() = Color(tones.rem)
     val Deep get() = Color(tones.deep)
-    val Awake get() = if (dark) Ink else Color(0xFF9AA6AB)
+    val Awake get() = pick(0xFFF5F7FA, 0xFF8A969F)
     val Heart get() = pick(0xFFF3AE9B, 0xFFB4473A)
     val Hrv get() = pick(0xFFD9C2F0, 0xFF74479C)
     val Oxygen get() = pick(0xFF8FD9C8, 0xFF0F766E)

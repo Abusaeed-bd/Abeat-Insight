@@ -23,7 +23,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Column(
         modifier
             .fillMaxWidth()
-            .glass()
+            .card()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
@@ -32,7 +32,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, color = Palette.Muted, fontSize = 12.sp, lineHeight = 17.sp)
+    Text(text, modifier, color = Palette.Muted, fontSize = 14.sp, lineHeight = 20.sp)
 }
 
 @Composable

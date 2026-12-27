@@ -3,6 +3,7 @@ package com.abusaeed.rytmo.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.LocalContentColor
@@ -46,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abusaeed.rytmo.R
+import com.abusaeed.rytmo.domain.Measure
 
 enum class Tab(val icon: Int, val en: String, val bn: String) {
     TODAY(R.drawable.ic_tab_today, "Today", "আজ"),
@@ -67,8 +69,7 @@ fun RytmoApp(
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val photo by viewModel.photo.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalPrefs provides prefs, LocalPhoto provides photo) {
-        Box(Modifier.fillMaxSize()) {
-            Backdrop()
+        Box(Modifier.fillMaxSize().background(Palette.Bg)) {
             CompositionLocalProvider(LocalContentColor provides Palette.Ink) {
                 Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
             }
@@ -89,7 +90,12 @@ private fun Screens(
     val privacy by viewModel.privacy.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var page by rememberSaveable { mutableStateOf(Page.TABS) }
+    var part by rememberSaveable { mutableStateOf(SettingsPart.MENU) }
     var trip by rememberSaveable { mutableLongStateOf(NONE) }
+    var insight by rememberSaveable { mutableStateOf(InsightsView.MAIN) }
+    var measure by rememberSaveable { mutableStateOf(Measure.RECOVERY) }
+    var span by rememberSaveable { mutableStateOf(30) }
+    var question by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
@@ -102,6 +108,11 @@ private fun Screens(
     }
     LaunchedEffect(privacy.appLock, privacy.hideScreen) { onPrivacyChanged() }
 
+    fun openSettings() {
+        part = SettingsPart.MENU
+        page = Page.SETTINGS
+    }
+
     val openHealthConnect: () -> Unit = {
         runCatching { context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
     }
@@ -112,7 +123,7 @@ private fun Screens(
     }
     if (page == Page.COACH) {
         // It scrolls by itself and keeps the box for typing at the bottom.
-        CoachScreen(viewModel.coach, state, profile, notes) { page = Page.TABS }
+        CoachScreen(viewModel.coach, state, profile, notes, question) { page = Page.TABS }
         return
     }
     BackHandler(enabled = page == Page.TABS && tab != Tab.TODAY) { tab = Tab.TODAY }
@@ -120,10 +131,18 @@ private fun Screens(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = Palette.Ink,
-        bottomBar = { if (page == Page.TABS) FloatingBar(tab) { tab = it } },
+        bottomBar = {
+            if (page == Page.TABS) {
+                FloatingBar(tab) {
+                    // Choosing a tab always starts at its first page.
+                    insight = InsightsView.MAIN
+                    tab = it
+                }
+            }
+        },
     ) { padding ->
         // A new scroll position for every screen.
-        key(page, tab, trip) {
+        key(page, tab, trip, part, insight, measure) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -138,9 +157,10 @@ private fun Screens(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (page == Page.TABS && tab == Tab.TODAY) {
-                    Greeting(profile.name) { page = Page.SETTINGS }
+                    Greeting(profile.name) { openSettings() }
                 } else if (page == Page.TABS) {
-                    ScreenHeader(tab, profile.name) { page = Page.SETTINGS }
+                    // The pages inside Insights have their own heading.
+                    if (tab != Tab.INSIGHTS || insight == InsightsView.MAIN) ScreenHeader(tab, profile.name) { openSettings() }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Palette.Brand)
@@ -157,6 +177,8 @@ private fun Screens(
                     BandScreen(viewModel) { page = Page.SETTINGS }
                 } else if (page == Page.SETTINGS) {
                     SettingsScreen(
+                        part = part,
+                        onPart = { part = it },
                         profile = profile,
                         privacy = privacy,
                         viewModel = viewModel,
@@ -207,7 +229,18 @@ private fun Screens(
                                     trip = it
                                     page = Page.TRIPS
                                 }
-                                Tab.INSIGHTS -> InsightsScreen(state, profile, notes, viewModel) { page = Page.COACH }
+                                Tab.INSIGHTS -> InsightsScreen(
+                                    state, profile, notes, viewModel,
+                                    InsightsPlace(insight, measure, span),
+                                    move = {
+                                        insight = it.view
+                                        measure = it.measure
+                                        span = it.length
+                                    },
+                                ) {
+                                    question = it
+                                    page = Page.COACH
+                                }
                             }
                         }
                     }

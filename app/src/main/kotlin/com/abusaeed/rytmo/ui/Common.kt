@@ -61,7 +61,7 @@ fun Tag(text: String, color: Color = Palette.Muted) {
         text,
         Modifier.border(1.dp, if (color == Palette.Muted) Palette.Line else color, shape).padding(horizontal = 9.dp, vertical = 2.dp),
         color = color,
-        fontSize = 11.sp,
+        fontSize = 13.sp,
     )
 }
 

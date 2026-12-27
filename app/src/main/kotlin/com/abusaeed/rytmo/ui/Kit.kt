@@ -56,7 +56,7 @@ fun TintCard(tint: Color? = null, modifier: Modifier = Modifier, content: @Compo
     Column(
         modifier
             .fillMaxWidth()
-            .glass(tint = tint)
+            .card(tint = tint)
             .padding(16.dp),
         content = content,
     )
@@ -87,7 +87,7 @@ fun CardHead(title: String, art: Art, color: Color, trailing: @Composable () -> 
 fun BigValue(value: String, unit: String = "", color: Color = Palette.Ink, size: Int = 30) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(value, color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, maxLines = 1)
-        if (unit.isNotEmpty()) Text(" $unit", Modifier.padding(bottom = (size / 7).dp), color = Palette.Muted, fontSize = 13.sp)
+        if (unit.isNotEmpty()) Text(" $unit", Modifier.padding(bottom = (size / 7).dp), color = Palette.Muted, fontSize = 14.sp)
     }
 }
 
@@ -98,7 +98,7 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
         text,
         modifier.clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp),
         color = color,
-        fontSize = 12.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
     )
 }
@@ -156,7 +156,7 @@ fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 HEADER_DAY.format(LocalDate.now()).uppercase(Locale.ENGLISH),
-                color = Palette.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
+                color = Palette.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
             )
             Text(tr(tab.en, tab.bn), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 27.sp)
         }

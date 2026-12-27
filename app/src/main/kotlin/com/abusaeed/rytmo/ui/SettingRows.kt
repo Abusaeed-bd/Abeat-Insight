@@ -52,9 +52,9 @@ import com.abusaeed.rytmo.R
 @Composable
 fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, Modifier.padding(start = 6.dp), color = Palette.Brand, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, Modifier.padding(start = 6.dp), color = Palette.Brand, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Column(
-            Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)),
+            Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp)),
             content = content,
         )
     }
@@ -107,7 +107,7 @@ fun <T> SegmentRow(
                         .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(option) }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     color = if (on) Palette.OnBrand else Palette.Muted,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                 )

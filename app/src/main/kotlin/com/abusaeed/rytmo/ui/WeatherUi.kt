@@ -72,7 +72,7 @@ fun WeatherRow(controller: WeatherController) {
     Column(
         Modifier
             .fillMaxWidth()
-            .glass()
+            .card()
             .animateContentSize()
             .clickable {
                 when {
@@ -98,7 +98,7 @@ fun WeatherRow(controller: WeatherController) {
                         !state.on && state.problem == null -> tr("Show the weather here", "এখানে আবহাওয়া দেখান")
                         else -> problemText(state.problem)
                     },
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                 )
                 val under = when {
                     state.problem != null && forecast != null -> problemText(state.problem)
@@ -113,7 +113,7 @@ fun WeatherRow(controller: WeatherController) {
                     state.problem == WeatherProblem.NO_LOCATION -> tr("Tap to choose a place", "জায়গা বেছে নিতে চাপুন")
                     else -> tr("Tap to try again", "আবার চেষ্টা করতে চাপুন")
                 }
-                Text(under, color = Palette.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(under, color = Palette.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(if (open && now != null) "⌄" else "›", color = Palette.Muted, fontSize = 20.sp)
         }
@@ -138,7 +138,7 @@ private fun WeatherDetail(state: WeatherState, controller: WeatherController, ch
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         hours.forEach { hour ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(HOUR.format(hour.time), color = Palette.Muted, fontSize = 11.sp)
+                Text(HOUR.format(hour.time), color = Palette.Muted, fontSize = 13.sp)
                 WeatherIcon(Weather.sky(hour.code), hour.isDay, 28.dp, moving = false)
                 Text("${hour.temp.roundToInt()}°", fontFamily = NumberFont, fontSize = 15.sp)
             }
@@ -223,7 +223,7 @@ fun WeatherSetup(controller: WeatherController, dismiss: () -> Unit) {
 private fun Fact(name: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, fontFamily = NumberFont, fontSize = 18.sp)
-        Text(name, color = Palette.Muted, fontSize = 11.sp)
+        Text(name, color = Palette.Muted, fontSize = 13.sp)
     }
 }
 

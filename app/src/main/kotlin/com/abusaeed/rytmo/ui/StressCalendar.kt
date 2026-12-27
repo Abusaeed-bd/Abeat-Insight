@@ -80,7 +80,7 @@ fun StressCalendar(map: List<StressDay>, picked: Pair<Int, Int>?) {
     if (picked != null) {
         Text(
             during(picked.first, picked.second) ?: tr("Nothing on the calendar then", "ওই সময়ে ক্যালেন্ডারে কিছু নেই"),
-            Modifier.padding(top = 4.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            Modifier.padding(top = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
         )
     }
 
@@ -90,7 +90,7 @@ fun StressCalendar(map: List<StressDay>, picked: Pair<Int, Int>?) {
         .sortedByDescending { it.third }
         .take(3)
     if (hardest.isNotEmpty()) {
-        Text(tr("Hardest hours this week", "সপ্তাহের বেশি চাপের ঘণ্টা"), Modifier.padding(top = 10.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Hardest hours this week", "সপ্তাহের বেশি চাপের ঘণ্টা"), Modifier.padding(top = 10.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold)
         hardest.forEach { (row, hour, value) ->
             Line(
                 "${WEEKDAY_NAME.format(map[row].date)} · ${clock(hour * 60)}",

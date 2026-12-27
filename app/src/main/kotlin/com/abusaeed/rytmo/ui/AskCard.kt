@@ -1,15 +1,14 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,47 +44,37 @@ import kotlin.math.roundToInt
 
 private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
-/** Questions about one's own figures, answered on the phone by matching words. */
+/**
+ * One box for any question. Those about one's own figures are answered at once, on the phone, by
+ * matching words; the rest can be taken to the AI coach.
+ */
 @Composable
-fun AskCard(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
+fun AskCard(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel, openCoach: (String) -> Unit) {
     var typed by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
-    fun ask(text: String) {
-        typed = text
-        asked = text.trim()
+    fun ask() {
+        asked = typed.trim()
         focus.clearFocus()
     }
 
-    TintCard(Palette.Brand) {
-        CardHead(tr("Ask about your data", "আপনার ডেটা নিয়ে জিজ্ঞেস করুন"), Glyph.COACH, Palette.Brand)
-        OutlinedTextField(
-            typed,
-            { typed = it.take(120) },
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            placeholder = { Text(tr("How did I sleep last night?", "গতকাল রাতে ঘুম কেমন হলো?"), color = Palette.Muted) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { ask(typed) }),
-            trailingIcon = { TextButton(onClick = { ask(typed) }, enabled = typed.isNotBlank()) { Text(tr("Ask", "বলুন")) } },
-        )
-        val examples = listOf(
-            tr("Sleep this week", "এই সপ্তাহে ঘুম গড় কত"),
-            tr("Steps yesterday", "গতকাল কত পদক্ষেপ"),
-            tr("When did I sleep best?", "সবচেয়ে ভালো ঘুম কবে"),
-            tr("Compare HRV", "HRV কি বেড়েছে"),
-        )
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            examples.forEach { SuggestionChip(onClick = { ask(it) }, label = { Text(it) }) }
+    TintCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                typed,
+                { typed = it.take(200) },
+                Modifier.weight(1f),
+                placeholder = { Text(tr("Ask the coach anything", "কোচকে যেকোনো প্রশ্ন করুন"), color = Palette.Muted) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (typed.isNotBlank()) ask() }),
+            )
+            Button(onClick = ::ask, enabled = typed.isNotBlank()) { Text(tr("Ask", "বলুন")) }
         }
-        if (asked.isNotEmpty()) Reply(asked, state.days, profile, notes, viewModel)
-        Muted(
-            tr(
-                "Answered on this phone from your saved figures. It knows a limited set of words and sends nothing out.",
-                "উত্তর এই ফোনেই, আপনার জমানো ডেটা থেকে। সীমিত কিছু শব্দ বোঝে, বাইরে কিছু পাঠায় না।",
-            ),
-            Modifier.padding(top = 6.dp),
-        )
+        if (asked.isNotEmpty()) {
+            Reply(asked, state.days, profile, notes, viewModel)
+            TextButton(onClick = { openCoach(asked) }) { Text(tr("Ask the AI coach this ›", "AI কোচকে জিজ্ঞেস করুন ›")) }
+        }
     }
 }
 
@@ -95,8 +84,8 @@ private fun Reply(asked: String, days: List<DaySummary>, profile: Profile, notes
     if (query == null) {
         Text(
             tr(
-                "I did not understand that. Ask about sleep, recovery, HRV, heart rate, oxygen, steps, calories, load, stress, water or weight.",
-                "প্রশ্নটা বুঝতে পারিনি। ঘুম, রিকভারি, HRV, হার্ট রেট, অক্সিজেন, পদক্ষেপ, ক্যালরি, লোড, স্ট্রেস, পানি বা ওজন নিয়ে জিজ্ঞেস করুন।",
+                "The quick answer only knows your figures: sleep, recovery, HRV, heart rate, oxygen, steps, calories, load, stress, water and weight.",
+                "চট করে উত্তর শুধু আপনার সংখ্যাগুলোর হয়: ঘুম, রিকভারি, HRV, হার্ট রেট, অক্সিজেন, পদক্ষেপ, ক্যালরি, লোড, স্ট্রেস, পানি, ওজন।",
             ),
             Modifier.padding(top = 8.dp),
             fontSize = 14.sp,
@@ -185,7 +174,7 @@ private fun Said(answer: AskAnswer) {
     Text(
         "$name · $period",
         Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        color = Palette.Muted, fontSize = 12.sp,
+        color = Palette.Muted, fontSize = 13.sp,
     )
     Text(main, fontFamily = NumberFont, fontWeight = FontWeight.Bold, fontSize = if (value == null) 15.sp else 28.sp, color = Palette.Brand)
     if (value == null) return

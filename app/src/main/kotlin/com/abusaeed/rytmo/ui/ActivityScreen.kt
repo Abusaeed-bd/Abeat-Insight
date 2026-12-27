@@ -125,8 +125,8 @@ fun ActivityScreen(
                     val minutes = load.zoneMinutes[zoneNumber - 1]
                     Column(Modifier.padding(top = 10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                            Text(tr("Zone $zoneNumber", "জোন $zoneNumber"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(tr("  from $low bpm", "  $low bpm থেকে"), Modifier.weight(1f), color = Palette.Muted, fontSize = 11.sp)
+                            Text(tr("Zone $zoneNumber", "জোন $zoneNumber"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("  from $low bpm", "  $low bpm থেকে"), Modifier.weight(1f), color = Palette.Muted, fontSize = 13.sp)
                             Text(hm(minutes), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         }
                         GrowBar(minutes / longest.toFloat(), Palette.zone(zoneNumber), 8.dp)

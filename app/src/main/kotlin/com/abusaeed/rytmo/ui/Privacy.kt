@@ -54,11 +54,9 @@ private fun backupBytes(context: Context): Long {
 }
 
 @Composable
-fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
+fun BackupSection(privacy: Privacy, viewModel: HomeViewModel) {
     val context = LocalContext.current
-    val secure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
     val result by viewModel.fileResult.collectAsStateWithLifecycle()
-    var deleting by rememberSaveable { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) {
         if (it != null) viewModel.exportTo(it)
     }
@@ -97,7 +95,7 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                     else -> tr("About $megabytes MB of the 25 MB Android takes.", "Android ২৫ MB পর্যন্ত নেয়, এখন প্রায় $megabytes MB।")
                 },
                 Modifier.padding(start = TEXT_START, end = 16.dp, bottom = 8.dp),
-                color = if (near) Palette.Warn else Palette.Muted, fontSize = 12.sp, lineHeight = 17.sp,
+                color = if (near) Palette.Warn else Palette.Muted, fontSize = 13.sp, lineHeight = 17.sp,
             )
         }
         Muted(
@@ -128,7 +126,13 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
             )
         }
     }
+}
 
+@Composable
+fun PrivacySection(privacy: Privacy, viewModel: HomeViewModel) {
+    val context = LocalContext.current
+    val secure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
+    var deleting by rememberSaveable { mutableStateOf(false) }
     Section(tr("Privacy", "গোপনীয়তা")) {
         SwitchRow(
             tr("Lock the app", "অ্যাপ লক"), privacy.appLock && secure, viewModel::setAppLock,
@@ -157,6 +161,15 @@ fun PrivacyAndBackup(privacy: Privacy, viewModel: HomeViewModel) {
                             "জমানো ইতিহাস, জার্নাল, লগ আর সেটিংস মুছে যাবে। backup ফাইল ছাড়া ফেরানো যাবে না। Health Connect আর Kstyle-এর ডেটা থাকবে, অনুমতি চালু থাকলে Abeat Insight আবার পড়তে পারবে।",
                         ),
                     )
+                    if (privacy.cloudBackup) {
+                        Text(
+                            tr(
+                                "The copy in your Google account is not erased at once. Backup stays on, so Android replaces it with an empty one at its next backup, usually within a day when charging on Wi-Fi. Keep the app installed until then.",
+                                "Google account-এর কপিটা সাথে সাথে মুছে যায় না। Backup চালু থাকবে, তাই পরের backup-এ (সাধারণত Wi-Fi-তে চার্জে থাকলে এক দিনের মধ্যে) Android সেটার জায়গায় খালি কপি রাখবে। ততদিন অ্যাপটা রাখুন।",
+                            ),
+                            Modifier.padding(top = 10.dp),
+                        )
+                    }
                 }
             },
             confirmButton = {

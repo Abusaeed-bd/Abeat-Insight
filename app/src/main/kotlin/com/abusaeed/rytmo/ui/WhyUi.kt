@@ -86,7 +86,7 @@ fun FeelCard(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeVi
                             Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = if (said == rating) 0.55f else 0.2f)),
                             contentAlignment = Alignment.Center,
                         ) { Text("$rating", fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
-                        Text(feelWord(rating), fontSize = 10.5.sp, color = Palette.Muted, textAlign = TextAlign.Center, lineHeight = 13.sp)
+                        Text(feelWord(rating), fontSize = 12.sp, color = Palette.Muted, textAlign = TextAlign.Center, lineHeight = 15.sp)
                     }
                 }
             }
@@ -146,13 +146,13 @@ fun RecoveryReasons(state: HomeState, profile: Profile, ready: Recovery.Ready) {
                     "Most points are lost on ${inputName(why.biggest)}: ${most.lost}.",
                     "সবচেয়ে বেশি কাটা গেছে ${inputName(why.biggest)}-এ: ${most.lost} পয়েন্ট।",
                 ),
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
         }
         why.withFullSleep?.let {
             Text(
                 tr("With your full sleep need it would have been $it.", "দরকার মতো ঘুম হলে স্কোর হতো $it।"),
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
         }
         val change = why.sinceYesterday
@@ -164,7 +164,7 @@ fun RecoveryReasons(state: HomeState, profile: Profile, ready: Recovery.Ready) {
                 } else {
                     tr("${abs(change)} less than yesterday, mostly from ${inputName(moved)}.", "গতকালের চেয়ে ${abs(change)} কম, মূলত ${inputName(moved)}-এর জন্য।")
                 },
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
         }
         Why.hrvTrend(date, state.days)?.let {
@@ -178,7 +178,7 @@ fun RecoveryReasons(state: HomeState, profile: Profile, ready: Recovery.Ready) {
                     "7-day HRV is ${it.recent} ms, $word your earlier ${it.before} ms.",
                     "৭ দিনের গড় HRV ${it.recent} ms, আগের ${it.before} ms-এর তুলনায় $word।",
                 ),
-                fontSize = 13.sp,
+                fontSize = 14.sp,
             )
         }
 

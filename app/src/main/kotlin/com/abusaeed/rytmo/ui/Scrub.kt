@@ -55,7 +55,7 @@ fun Modifier.scrub(onAt: PointerInputScope.(Offset) -> Unit): Modifier {
 fun Readout(text: String?, color: Color) {
     Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (text == null) {
-            Text(tr("Touch the chart to see the time", "সময় দেখতে চার্টে আঙুল রাখুন"), color = Palette.Muted, fontSize = 11.sp)
+            Text(tr("Touch the chart to see the time", "সময় দেখতে চার্টে আঙুল রাখুন"), color = Palette.Muted, fontSize = 13.sp)
         } else {
             Row(
                 Modifier
@@ -67,7 +67,7 @@ fun Readout(text: String?, color: Color) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-                Text(text, color = Palette.Ink, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+                Text(text, color = Palette.Ink, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -34,14 +34,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#CFE3B4"
+                android:textColor="#9FE7EF"
                 android:textSize="24sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_recovery_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#AFC6A9"
+                android:textColor="#C2CAD4"
                 android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout
@@ -55,14 +55,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="—"
-                android:textColor="#D7E8BC"
+                android:textColor="#B4EDF3"
                 android:textSize="24sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_sleep_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#AFC6A9"
+                android:textColor="#C2CAD4"
                 android:textSize="11sp" />
         </LinearLayout>
         <LinearLayout
@@ -83,7 +83,7 @@
                 android:id="@+id/widget_load_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#AFC6A9"
+                android:textColor="#C2CAD4"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>

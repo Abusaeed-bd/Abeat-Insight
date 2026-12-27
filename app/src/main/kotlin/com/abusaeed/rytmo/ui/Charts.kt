@@ -51,7 +51,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val LABEL get() = TextStyle(color = Palette.Muted, fontSize = 10.sp)
+private val LABEL get() = TextStyle(color = Palette.Muted, fontSize = 11.sp)
 
 private fun DrawScope.centered(measurer: TextMeasurer, text: String, at: Offset, style: TextStyle = LABEL) {
     val layout = measurer.measure(text, style)

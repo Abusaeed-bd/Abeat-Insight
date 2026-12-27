@@ -28,13 +28,45 @@ private fun median(values: List<Double>): Double {
 data class Change(val measure: Measure, val now: Double?, val before: Double?, val nowDays: Int, val beforeDays: Int)
 
 object Compare {
-    /** A quarter of the stretch, and never fewer than 7 days, must have data to give an average. */
-    fun minimum(length: Int) = maxOf(7, length / 4)
+    /** A quarter of the stretch, and never fewer than 7 days, must have data to give an average; 4 of one week. */
+    fun minimum(length: Int) = if (length <= 7) 4 else maxOf(7, length / 4)
+
+    /**
+     * 1 if now is clearly higher than before, -1 if clearly lower, 0 if the difference is too small
+     * to mean anything, and null if either side has too few days.
+     */
+    fun direction(change: Change): Int? {
+        val now = change.now ?: return null
+        val before = change.before ?: return null
+        val enough = when (change.measure) {
+            Measure.RECOVERY -> 5.0
+            Measure.ASLEEP -> 15.0
+            Measure.HRV -> maxOf(2.0, before * 0.05)
+            Measure.SLEEP_HR -> 2.0
+            Measure.LOAD -> maxOf(0.5, before * 0.1)
+            Measure.STEPS -> maxOf(500.0, before * 0.1)
+        }
+        val difference = now - before
+        return if (abs(difference) < enough) 0 else if (difference > 0) 1 else -1
+    }
+
+    /** Steps and load of today are not complete yet, so their stretch ends yesterday. */
+    private fun end(today: LocalDate, what: Measure) =
+        if (what == Measure.LOAD || what == Measure.STEPS) today.minusDays(1) else today
+
+    /** Each day of the stretch behind the average [windows] gives, with null where there is no data. */
+    fun daily(today: LocalDate, days: List<DaySummary>, what: Measure, length: Int, needMin: Int): List<Pair<LocalDate, Double?>> {
+        val byDate = days.associateBy { it.date }
+        val last = end(today, what)
+        return (length - 1 downTo 0).map { back ->
+            val date = last.minusDays(back.toLong())
+            date to byDate[date]?.let { measure(it, what, days, needMin) }
+        }
+    }
 
     fun windows(today: LocalDate, days: List<DaySummary>, length: Int, needMin: Int): List<Change> =
         Measure.entries.map { what ->
-            // Steps and load of today are not complete yet.
-            val end = if (what == Measure.LOAD || what == Measure.STEPS) today.minusDays(1) else today
+            val end = end(today, what)
             fun values(last: LocalDate): List<Double> {
                 val first = last.minusDays(length - 1L)
                 return days.filter { !it.date.isBefore(first) && !it.date.isAfter(last) }

@@ -136,7 +136,7 @@ private fun TypePanel(day: DayData, type: DataType) {
             Muted(stringResource(R.string.no_data))
         } else {
             sources.forEach { s ->
-                Text(appName(s.source), color = Palette.Brand, fontSize = 13.sp)
+                Text(appName(s.source), color = Palette.Brand, fontSize = 14.sp)
                 Muted(
                     stringResource(
                         R.string.count_range, s.readings.size.toString(),
@@ -170,7 +170,7 @@ private fun SleepPanel(day: DayData) {
             Muted(stringResource(R.string.no_data))
         }
         day.sleep.sortedBy { it.start }.forEach { session ->
-            Text(appName(session.source), color = Palette.Brand, fontSize = 13.sp)
+            Text(appName(session.source), color = Palette.Brand, fontSize = 14.sp)
             Text(
                 "${DataCheck.time(session.start, zone)} – ${DataCheck.time(session.end, zone)}  " +
                     "(${DataCheck.minutes(session.start, session.end)} min)",
@@ -189,7 +189,7 @@ private fun SleepPanel(day: DayData) {
 
 @Composable
 private fun Readings(text: String) {
-    if (text.isNotEmpty()) Text(text, fontSize = 12.sp, lineHeight = 18.sp, fontFamily = FontFamily.Monospace)
+    if (text.isNotEmpty()) Text(text, fontSize = 13.sp, lineHeight = 18.sp, fontFamily = FontFamily.Monospace)
 }
 
 private fun number(value: Double): String = String.format(Locale.ENGLISH, "%d", value.roundToInt())

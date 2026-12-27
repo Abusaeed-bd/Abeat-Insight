@@ -4,8 +4,9 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * One answer of the band holds only the minutes of about two hours, so whatever it counted after the
- * last read of such a block has to be asked for again, from a time inside that block.
+ * One answer of the band holds at most 60 minutes of records, starting from the time asked for, so
+ * a stretch is read one answer after another. An answer may begin much later than asked when the
+ * band has nothing in between, for example while it was off the wrist.
  */
 object MinuteWalk {
     private const val BLOCK_SECONDS = 7_200L
@@ -24,12 +25,11 @@ object MinuteWalk {
     }
 
     /**
-     * Where to ask next after asking from [from] and getting minutes at [times]. An answer that skips
-     * the block asked for says nothing about the blocks in between, so the next one is tried.
+     * Where to ask next after asking from [from] and getting minutes at [times]: after the last one.
+     * Where nothing from [from] onwards came, the next block is tried.
      */
     fun next(from: Instant, times: List<Instant>): Instant {
-        val end = blockStart(from).plusSeconds(BLOCK_SECONDS)
-        val asked = times.any { it >= from && it < end }
-        return if (asked) times.max().plusSeconds(60) else end
+        val last = times.filter { it >= from }.maxOrNull()
+        return last?.plusSeconds(60) ?: blockStart(from).plusSeconds(BLOCK_SECONDS)
     }
 }

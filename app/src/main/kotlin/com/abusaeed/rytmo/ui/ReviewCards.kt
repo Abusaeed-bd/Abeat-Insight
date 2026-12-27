@@ -37,8 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abusaeed.rytmo.domain.BodyClock
 import com.abusaeed.rytmo.domain.BodyModel
-import com.abusaeed.rytmo.domain.Change
-import com.abusaeed.rytmo.domain.Compare
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Experiment
 import com.abusaeed.rytmo.domain.Experiments
@@ -79,58 +77,6 @@ private fun scoreColor(score: Int): Color = when {
     score >= 67 -> Palette.Good
     score >= 34 -> Palette.Warn
     else -> Palette.Bad
-}
-
-// Comparison
-
-/** Green or amber only where one direction is plainly better. */
-private fun changeColor(change: Change): Color {
-    val now = change.now ?: return Palette.Muted
-    val before = change.before ?: return Palette.Muted
-    val better = when (change.measure) {
-        Measure.RECOVERY, Measure.ASLEEP, Measure.HRV -> now - before
-        Measure.SLEEP_HR -> before - now
-        Measure.LOAD, Measure.STEPS -> return Palette.Brand
-    }
-    return if (abs(better) < 0.5) Palette.Muted else if (better > 0) Palette.Good else Palette.Warn
-}
-
-@Composable
-fun CompareCard(days: List<DaySummary>, profile: Profile) {
-    var length by rememberSaveable { mutableStateOf(30) }
-    val changes = remember(days, length, profile.sleepNeedMin) {
-        Compare.windows(LocalDate.now(), days, length, profile.sleepNeedMin)
-    }
-    TintCard {
-        CardHead(tr("Compare", "তুলনা"), Glyph.COMPARE, Palette.Brand)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = length == 30, onClick = { length = 30 }, label = { Text(tr("Month", "মাস")) })
-            FilterChip(selected = length == 90, onClick = { length = 90 }, label = { Text(tr("3 months", "৩ মাস")) })
-        }
-        Muted(tr("The last $length days against the $length days before.", "শেষ $length দিন, তার আগের $length দিনের সাথে।"))
-        changes.forEach { change ->
-            val now = change.now
-            val before = change.before
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(measureName(change.measure), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Muted(
-                        if (before != null) {
-                            tr("before: ", "আগে: ") + measureValue(change.measure, before)
-                        } else {
-                            tr(
-                                "earlier days with data: ${change.beforeDays} of ${Compare.minimum(length)} needed",
-                                "আগের ডেটাসহ দিন: ${change.beforeDays}, লাগবে ${Compare.minimum(length)}",
-                            )
-                        },
-                    )
-                }
-                Text(now?.let { measureValue(change.measure, it) } ?: "—", fontFamily = NumberFont, fontSize = 20.sp)
-                val arrow = if (now == null || before == null || abs(now - before) < 0.5) "" else if (now > before) " ↑" else " ↓"
-                Text(arrow, color = changeColor(change), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
 }
 
 // Forecast
@@ -290,7 +236,7 @@ fun StressMapCard(state: HomeState, viewModel: HomeViewModel) {
         Column(Modifier.padding(top = 10.dp).semantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             map.forEachIndexed { row, day ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(WEEKDAY.format(day.date), Modifier.width(48.dp), color = Palette.Muted, fontSize = 11.sp)
+                    Text(WEEKDAY.format(day.date), Modifier.width(48.dp), color = Palette.Muted, fontSize = 13.sp)
                     val colors = day.hours.map { hour -> hour?.let(::stressColor) ?: line }
                     val touched = Modifier.scrub { at -> picked = row to (at.x / size.width * 24).toInt().coerceIn(0, 23) }
                     Canvas(Modifier.weight(1f).height(22.dp).then(touched)) {
@@ -309,7 +255,7 @@ fun StressMapCard(state: HomeState, viewModel: HomeViewModel) {
             }
             Row {
                 Spacer(Modifier.width(48.dp))
-                listOf("12a", "6a", "12p", "6p").forEach { Text(it, Modifier.weight(1f), color = Palette.Muted, fontSize = 10.sp) }
+                listOf("12a", "6a", "12p", "6p").forEach { Text(it, Modifier.weight(1f), color = Palette.Muted, fontSize = 12.sp) }
             }
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -2,12 +2,14 @@ package com.abusaeed.rytmo
 
 import android.content.Context
 import android.content.res.Configuration
+import com.abusaeed.rytmo.data.Settings
 import java.util.Locale
 
 /** English is the default whatever the phone language is; Bangla is one tap away. */
 object Language {
     private const val PREFS = "settings"
     private const val KEY = "language"
+    private const val LARGE = 1.15f
 
     private fun current(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "en") ?: "en"
@@ -20,6 +22,7 @@ object Language {
     fun wrap(base: Context): Context {
         val configuration = Configuration(base.resources.configuration)
         configuration.setLocale(Locale.forLanguageTag(current(base)))
+        if (Settings(base).largeText) configuration.fontScale *= LARGE
         return base.createConfigurationContext(configuration)
     }
 }

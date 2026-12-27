@@ -19,9 +19,14 @@ class MinuteWalkTest {
     }
 
     @Test
-    fun anEmptyOrSkippingAnswerMovesToTheNextBlock() {
+    fun anEmptyAnswerMovesToTheNextBlock() {
         assertEquals(at("12:00"), MinuteWalk.next(at("11:36"), emptyList()))
-        assertEquals(at("12:00"), MinuteWalk.next(at("10:00"), listOf(at("20:00"), at("20:32"))))
+        assertEquals(at("12:00"), MinuteWalk.next(at("11:36"), listOf(at("10:00"))))
+    }
+
+    @Test
+    fun anAnswerThatSkipsAheadIsNotAskedForAgain() {
+        assertEquals(at("20:33"), MinuteWalk.next(at("10:00"), listOf(at("20:00"), at("20:32"))))
     }
 
     @Test

@@ -81,7 +81,8 @@ data class Prefs(
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val energyUnit: EnergyUnit = EnergyUnit.KCAL,
     val theme: ThemeChoice = ThemeChoice.DARK,
-    val accent: Accent = Accent.GREEN,
+    val accent: Accent = Accent.OCEAN,
+    val largeText: Boolean = false,
     val weekStart: DayOfWeek = DayOfWeek.SATURDAY,
 )
 
@@ -212,7 +213,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun readPrefs() = Prefs(
         settings.heightUnit, settings.weightUnit, settings.distanceUnit,
-        settings.energyUnit, settings.theme, settings.accent, settings.weekStart,
+        settings.energyUnit, settings.theme, settings.accent, settings.weekStart, settings.largeText,
     )
 
     private val mutablePrefs = MutableStateFlow(readPrefs())
@@ -228,6 +229,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings.accent = prefs.accent
         if (recoloured) viewModelScope.launch { SummaryWidget.refresh(getApplication()) }
         settings.weekStart = prefs.weekStart
+        settings.largeText = prefs.largeText
         mutablePrefs.value = prefs
     }
 
@@ -407,7 +409,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())
             weather.turnOff()
+            val backedUp = settings.cloudBackup
             settings.clear()
+            // Left on, so that the next backup puts an empty copy over the old one in the Google account.
+            if (backedUp) setCloudBackup(true)
             mutableExperiment.value = null
             Background.schedule(getApplication())
             SummaryWidget.refresh(getApplication())

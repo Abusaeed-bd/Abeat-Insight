@@ -78,9 +78,17 @@ class BandLink(private val context: Context) {
         }
     }
 
+    /** Bluetooth often fails on a first try and works on the next, so there is a second one. */
     suspend fun connect(address: String): Boolean {
-        close()
         received.clear()
+        if (attempt(address)) return true
+        if (step == LinkStep.NO_SERVICE) return false
+        delay(1_500)
+        return attempt(address)
+    }
+
+    private suspend fun attempt(address: String): Boolean {
+        close()
         val device = manager.adapter?.getRemoteDevice(address) ?: return false
         val result = CompletableDeferred<Boolean>()
         ready = result
@@ -187,6 +195,8 @@ class BandLink(private val context: Context) {
         private var discovering = false
 
         override fun onConnectionStateChange(line: BluetoothGatt, code: Int, newState: Int) {
+            // Late news about a line that was given up on is not about this one.
+            if (line !== gatt) return
             status = code
             if (newState == BluetoothProfile.STATE_CONNECTED && code == BluetoothGatt.GATT_SUCCESS) {
                 discovering = false

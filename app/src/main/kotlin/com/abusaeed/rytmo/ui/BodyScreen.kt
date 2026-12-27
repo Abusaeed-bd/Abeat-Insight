@@ -58,7 +58,7 @@ fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
                         IconChip(row.glyph, row.color)
                         Column(Modifier.weight(1f)) {
                             Text(row.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(status, color = statusColor, fontSize = 12.sp)
+                            Text(status, color = statusColor, fontSize = 13.sp)
                         }
                         BigValue(vital.value?.let { "${it.roundToInt()}" } ?: "—", if (vital.value == null) "" else row.unit, size = 24)
                     }

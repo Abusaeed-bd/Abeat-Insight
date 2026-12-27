@@ -46,18 +46,16 @@ import com.abusaeed.rytmo.domain.CoachBrief
 import java.time.LocalDate
 import java.util.Locale
 
-/** The card on Insights that leads to the coach. */
 @Composable
-fun CoachDoor(open: () -> Unit) {
-    TintCard(Palette.Brand) {
-        CardHead(tr("AI coach", "AI কোচ"), Glyph.COACH, Palette.Brand)
-        Muted(tr("Talk about your sleep, recovery and activity. It runs on this phone.", "ঘুম, রিকভারি আর চলাফেরা নিয়ে কথা বলুন। চলে এই ফোনেই।"))
-        Button(onClick = open, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(tr("Open the coach", "কোচ খুলুন")) }
-    }
-}
-
-@Composable
-fun CoachScreen(coach: CoachController, state: HomeState, profile: Profile, notes: Notes, onBack: () -> Unit) {
+fun CoachScreen(
+    coach: CoachController,
+    state: HomeState,
+    profile: Profile,
+    notes: Notes,
+    /** A question typed elsewhere, waiting in the box. */
+    draft: String,
+    onBack: () -> Unit,
+) {
     val talk by coach.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     fun leave() {
@@ -75,14 +73,14 @@ fun CoachScreen(coach: CoachController, state: HomeState, profile: Profile, note
                 TextButton(onClick = coach::newChat, enabled = !talk.answering) { Text(tr("New chat", "নতুন")) }
             }
         }
-        talk.problem?.let { Text(problemText(it), Modifier.padding(vertical = 4.dp), color = Palette.Warn, fontSize = 13.sp) }
+        talk.problem?.let { Text(problemText(it), Modifier.padding(vertical = 4.dp), color = Palette.Warn, fontSize = 14.sp) }
         when {
             !CoachModel.phoneCanRun() -> Muted(tr("This phone's processor cannot run the AI coach.", "এই ফোনের processor-এ AI coach চলবে না।"))
             talk.stage == ModelStage.READY -> {
                 val brief = {
                     CoachBrief.build(state.days, LocalDate.now(), profile.sleepNeedMin, profile.stepGoal, profile.age, notes.journal, notes.feelings())
                 }
-                Chat(talk, Modifier.weight(1f), { coach.ask(brief(), it) }, coach::stop)
+                Chat(talk, draft, Modifier.weight(1f), { coach.ask(brief(), it) }, coach::stop)
             }
             else -> Setup(talk, coach)
         }
@@ -151,8 +149,8 @@ private fun Setup(talk: CoachState, coach: CoachController) {
 }
 
 @Composable
-private fun Chat(talk: CoachState, modifier: Modifier, ask: (String) -> Unit, stop: () -> Unit) {
-    var typed by rememberSaveable { mutableStateOf("") }
+private fun Chat(talk: CoachState, draft: String, modifier: Modifier, ask: (String) -> Unit, stop: () -> Unit) {
+    var typed by rememberSaveable { mutableStateOf(draft) }
     val list = rememberLazyListState()
     // Follows the answer as it grows.
     LaunchedEffect(talk.lines.size, talk.lines.lastOrNull()?.text?.length) {

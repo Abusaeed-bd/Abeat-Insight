@@ -73,7 +73,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                 val bed = day.bedTime
                 val wake = day.wakeTime
                 val times = if (bed != null && wake != null) "${clock(bed)} – ${clock(wake)} · " else ""
-                Text(times + tr("Score ${score.score} (draft)", "স্কোর ${score.score} (খসড়া)"), color = Palette.Brand, fontSize = 13.sp)
+                Text(times + tr("Score ${score.score} (draft)", "স্কোর ${score.score} (খসড়া)"), color = Palette.Brand, fontSize = 14.sp)
                 if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
             }
         }
@@ -105,7 +105,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                     }
                     Text(
                         tr("Most points are lost on $name: $points.", "সবচেয়ে বেশি কাটা গেছে $name-এ: $points পয়েন্ট।"),
-                        Modifier.padding(top = 8.dp), fontSize = 13.sp,
+                        Modifier.padding(top = 8.dp), fontSize = 14.sp,
                     )
                 }
                 val regular = SleepAnalysis.consistency(date, state.days, zone)
@@ -165,7 +165,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
 private fun Stage(name: String, color: Color, value: Int?, history: List<Int>, modifier: Modifier) {
     val usual = SleepAnalysis.typical(history)
     TintCard(color, modifier) {
-        Text(name, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(name, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text(value?.let { hm(it) } ?: "—", fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1)
         Canvas(Modifier.fillMaxWidth().height(14.dp)) {
             val y = size.height / 2
@@ -190,13 +190,13 @@ private fun Stage(name: String, color: Color, value: Int?, history: List<Int>, m
 private fun MoonCircle(asleep: Int, need: Int) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.size(250.dp).glass(CircleShape, strong = true),
+            Modifier.size(250.dp).card(CircleShape, strong = true),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             ArtIcon(Glyph.SLEEP, Palette.Brand, 76.dp)
             Text(hm(asleep), Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontSize = 42.sp, maxLines = 1)
-            Text(tr("of ${hm(need)} needed", "দরকার ${hm(need)}"), color = Palette.Muted, fontSize = 12.sp)
+            Text(tr("of ${hm(need)} needed", "দরকার ${hm(need)}"), color = Palette.Muted, fontSize = 13.sp)
         }
     }
 }
@@ -231,7 +231,7 @@ private fun BedReminder() {
 private fun ScorePart(label: String, percent: Int, color: Color) {
     Column(Modifier.padding(top = 10.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Text(label, Modifier.weight(1f), fontSize = 13.sp)
+            Text(label, Modifier.weight(1f), fontSize = 14.sp)
             Text("$percent%", color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
         GrowBar(percent / 100f, color)
@@ -270,6 +270,6 @@ private fun Step(art: Art, color: Color, time: String, label: String, modifier: 
             ArtIcon(art, color, 26.dp)
         }
         Text(time, Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-        Text(label, color = Palette.Muted, fontSize = 11.sp, textAlign = TextAlign.Center)
+        Text(label, color = Palette.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }

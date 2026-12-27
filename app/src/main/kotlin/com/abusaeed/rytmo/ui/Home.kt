@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -141,19 +140,19 @@ fun MetricCard(
 ) {
     Column(
         modifier
-            .glass()
+            .card()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), color = Palette.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(title, Modifier.weight(1f), color = Palette.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
             icon()
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
             Text(value, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, maxLines = 1)
             if (unit.isNotEmpty()) Text(" $unit", Modifier.padding(bottom = 8.dp), fontSize = 14.sp, color = Palette.Muted)
         }
-        Text(sub, color = Palette.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sub, color = Palette.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
         // The same height either way, so two cards side by side line up.
         Box(Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
@@ -177,15 +176,13 @@ private fun Tab.glyph() = when (this) {
     Tab.INSIGHTS -> Glyph.INSIGHTS
 }
 
-/** The bar floats above the page; the chosen tab sits on a soft pill. */
+/** The bar sits below the page; the chosen tab sits on a soft pill. */
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    val fade = Brush.verticalGradient(listOf(Palette.Bg.copy(alpha = 0f), Palette.Bg.copy(alpha = 0.92f)))
     val shape = RoundedCornerShape(28.dp)
-    Box(Modifier.fillMaxWidth().background(fade).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 6.dp)) {
+    Box(Modifier.fillMaxWidth().background(Palette.Bg).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp, top = 6.dp)) {
         Row(
-            // Nearly solid under the glass, so the page does not show through the names.
-            Modifier.fillMaxWidth().clip(shape).background(Palette.Bg.copy(alpha = 0.93f)).glass(shape, strong = true).padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().card(shape).padding(vertical = 8.dp),
         ) {
             Tab.entries.forEach { tab ->
                 val on = tab == selected
@@ -200,7 +197,7 @@ fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
                         ArtIcon(tab.glyph(), content, 26.dp, play = if (on) Play.LOOP else Play.STILL)
                     }
                     Text(
-                        tr(tab.en, tab.bn), color = content, fontSize = 10.5.sp,
+                        tr(tab.en, tab.bn), color = content, fontSize = 11.5.sp,
                         fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

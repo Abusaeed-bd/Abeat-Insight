@@ -33,7 +33,7 @@ fun SleepParts(plan: SleepPlan) {
     @Composable
     fun part(label: String, value: String, color: Color = Palette.Ink) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Text(label, Modifier.weight(1f), fontSize = 13.sp)
+            Text(label, Modifier.weight(1f), fontSize = 14.sp)
             Text(value, color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
     }
@@ -76,7 +76,7 @@ fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
         val weekly = LoadTarget.weekly(from, state.days)
         if (week.isNotEmpty() && weekly != null) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("This week, a day on average", "এই সপ্তাহ, দিনে গড়ে"), Modifier.weight(1f), fontSize = 13.sp)
+                Text(tr("This week, a day on average", "এই সপ্তাহ, দিনে গড়ে"), Modifier.weight(1f), fontSize = 14.sp)
                 Text(decimal(week.average()), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             }
             Muted(
@@ -123,7 +123,7 @@ fun ResilienceCard(state: HomeState, profile: Profile) {
                 @Composable
                 fun part(label: String, percent: Int) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(label, Modifier.weight(1f), fontSize = 13.sp)
+                        Text(label, Modifier.weight(1f), fontSize = 14.sp)
                         Text("$percent%", fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
                     GrowBar(percent / 100f, Palette.Brand)

@@ -51,7 +51,7 @@ fun SageButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Palette.OnBrand, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text, color = Palette.OnBrand, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text("  →", color = Palette.OnBrand, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -69,7 +69,7 @@ fun HeroCard(
     onWhy: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().glass(strong = true).padding(start = 20.dp, top = 20.dp, bottom = 20.dp, end = 16.dp),
+        Modifier.fillMaxWidth().card(strong = true).padding(start = 20.dp, top = 20.dp, bottom = 20.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -119,12 +119,12 @@ fun Shortcuts(items: List<Triple<Art, String, () -> Unit>>) {
                 Box(
                     Modifier
                         .size(56.dp, 52.dp)
-                        .glass(RoundedCornerShape(18.dp))
+                        .card(RoundedCornerShape(18.dp))
                         .semantics { contentDescription = name }
                         .clickable(role = Role.Button, onClick = go),
                     contentAlignment = Alignment.Center,
                 ) { ArtIcon(art, Palette.Ink, 28.dp) }
-                Text(name, color = Palette.Muted, fontSize = 11.sp, maxLines = 1)
+                Text(name, color = Palette.Muted, fontSize = 13.sp, maxLines = 1)
             }
         }
     }
@@ -141,13 +141,13 @@ fun SmallCard(
     art: @Composable () -> Unit,
 ) {
     Column(
-        modifier.glass(RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(12.dp),
+        modifier.card(RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) { art() }
-        Text(title, color = Palette.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = Palette.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, fontFamily = NumberFont, fontSize = 24.sp, maxLines = 1)
-        Text(sub, color = Palette.Brand, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sub, color = Palette.Brand, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

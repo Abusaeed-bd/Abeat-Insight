@@ -237,8 +237,7 @@ private fun WeightChart(points: List<Weighing>) {
     val line = Palette.Brand
     val grid = Palette.Line
     val described = tr("Weight over time", "সময়ের সাথে ওজন")
-    Muted(weightText(high, unit), Modifier.padding(top = 8.dp))
-    Canvas(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = described }) {
+    Canvas(Modifier.fillMaxWidth().padding(top = 8.dp).height(110.dp).semantics { contentDescription = described }) {
         val pad = 4.dp.toPx()
         fun place(point: Weighing, value: Double) = Offset(
             pad + (size.width - 2 * pad) * ChronoUnit.DAYS.between(first, point.date) / span,
@@ -255,7 +254,7 @@ private fun WeightChart(points: List<Weighing>) {
         drawPath(path, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
     }
     Row(Modifier.fillMaxWidth()) {
-        Muted(DAY.format(first) + " · " + weightText(low, unit), Modifier.weight(1f))
-        Muted(DAY.format(points.last().date))
+        Muted(DAY.format(first) + " · " + weightText(points.first().kg, unit), Modifier.weight(1f))
+        Muted(DAY.format(points.last().date) + " · " + weightText(points.last().kg, unit))
     }
 }

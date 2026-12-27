@@ -16,9 +16,6 @@ enum class ThemeChoice { DARK, LIGHT, SYSTEM }
 /** The colour the app is dressed in. */
 enum class Accent { GREEN, OCEAN, PLUM, SUNSET, ROSE, GRAPHITE }
 
-/** What is painted behind the glass. */
-enum class Leafing { LEAVES, WAVES, ORBS }
-
 /** Choices the user makes. Kept in the same file as the language. */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -93,12 +90,17 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putBoolean("foodPhotoAgreed", value).apply()
 
     var accent: Accent
-        get() = choice("accent", Accent.GREEN)
+        get() = choice("accent", Accent.OCEAN)
         set(value) = prefs.edit().putString("accent", value.name).apply()
 
     var theme: ThemeChoice
         get() = choice("theme", ThemeChoice.DARK)
         set(value) = prefs.edit().putString("theme", value.name).apply()
+
+    /** Words a size up, on top of the phone's own text size. */
+    var largeText: Boolean
+        get() = prefs.getBoolean("largeText", false)
+        set(value) = prefs.edit().putBoolean("largeText", value).apply()
 
     var weekStart: DayOfWeek
         get() = choice("weekStart", DayOfWeek.SATURDAY)

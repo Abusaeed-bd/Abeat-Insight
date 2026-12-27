@@ -97,4 +97,32 @@ class ReviewTest {
         assertTrue(sleep.high in 409.0..412.0)
         assertTrue(BodyModel.usual(today, days.take(13), 480).isEmpty())
     }
+
+    @Test
+    fun smallDifferencesCountAsTheSame() {
+        fun change(measure: Measure, now: Double?, before: Double?) = Change(measure, now, before, 30, 30)
+        assertEquals(0, Compare.direction(change(Measure.ASLEEP, 389.0, 380.0)))
+        assertEquals(-1, Compare.direction(change(Measure.ASLEEP, 360.0, 380.0)))
+        assertEquals(0, Compare.direction(change(Measure.HRV, 47.0, 46.0)))
+        assertEquals(0, Compare.direction(change(Measure.SLEEP_HR, 65.0, 64.0)))
+        assertEquals(-1, Compare.direction(change(Measure.RECOVERY, 52.0, 67.0)))
+        assertEquals(-1, Compare.direction(change(Measure.LOAD, 2.5, 3.9)))
+        assertEquals(0, Compare.direction(change(Measure.STEPS, 7311.0, 7458.0)))
+        assertEquals(1, Compare.direction(change(Measure.STEPS, 9000.0, 7458.0)))
+        assertEquals(null, Compare.direction(change(Measure.STEPS, null, 7458.0)))
+    }
+
+    @Test
+    fun aWeekNeedsFourDaysAndItsDailyValuesKeepTheGaps() {
+        val today = LocalDate.of(2026, 12, 27)
+        val days = listOf(0L, 1L, 2L, 4L).map { DaySummary(today.minusDays(it), asleepMin = 400) }
+        val sleep = Compare.windows(today, days, 7, 480).first { it.measure == Measure.ASLEEP }
+        assertEquals(400.0, sleep.now!!, 0.01)
+        assertEquals(null, sleep.before)
+        val daily = Compare.daily(today, days, Measure.ASLEEP, 7, 480)
+        assertEquals(7, daily.size)
+        assertEquals(today, daily.last().first)
+        assertEquals(4, daily.count { it.second != null })
+        assertEquals(today.minusDays(1), Compare.daily(today, days, Measure.STEPS, 7, 480).last().first)
+    }
 }

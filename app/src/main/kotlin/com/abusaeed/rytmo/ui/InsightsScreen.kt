@@ -1,6 +1,7 @@
 package com.abusaeed.rytmo.ui
 
 import android.app.DatePickerDialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,8 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +25,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -57,16 +55,14 @@ import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Effect
 import com.abusaeed.rytmo.domain.EnergyUnit
 import com.abusaeed.rytmo.domain.Habits
+import com.abusaeed.rytmo.domain.Measure
 import com.abusaeed.rytmo.domain.Metric
-import com.abusaeed.rytmo.domain.Recovery
-import com.abusaeed.rytmo.domain.RecoveryScore
 import com.abusaeed.rytmo.domain.Units
 import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -87,41 +83,50 @@ fun habitName(tag: String): String = when (tag) {
     else -> tr("None of these", "কোনোটাই না")
 }
 
+/** The pages of the Insights tab. */
+enum class InsightsView { MAIN, DETAIL, BODY, HABITS, REPORT }
+
+/** Where the person is inside Insights: the page, the measure it is about and how many days are compared. */
+data class InsightsPlace(val view: InsightsView, val measure: Measure, val length: Int)
+
 @Composable
-fun InsightsScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel, openCoach: () -> Unit) {
-    var part by rememberSaveable { mutableStateOf(0) }
-    Rise(0) { CoachDoor(openCoach) }
-    Rise(0) { AskCard(state, profile, notes, viewModel) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(tr("Trends", "ধারা"), tr("Your body", "আপনার শরীর"), tr("Habits", "অভ্যাস")).forEachIndexed { i, name ->
-            FilterChip(
-                selected = part == i,
-                onClick = { part = i },
-                label = { Text(name, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1) },
-                modifier = Modifier.weight(1f),
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.Brand, selectedLabelColor = Palette.OnBrand),
-            )
-        }
+fun InsightsScreen(
+    state: HomeState,
+    profile: Profile,
+    notes: Notes,
+    viewModel: HomeViewModel,
+    place: InsightsPlace,
+    move: (InsightsPlace) -> Unit,
+    openCoach: (String) -> Unit,
+) {
+    if (place.view == InsightsView.MAIN) {
+        InsightsMain(state, profile, notes, viewModel, place, move, openCoach)
+        return
     }
-    when (part) {
-        0 -> {
-            Rise(0) { Trends(state.days, profile) }
-            Rise(1) { CompareCard(state.days, profile) }
-            Rise(2) { ReportCard(state.days, profile) }
-        }
-        1 -> {
+    val back = { move(place.copy(view = InsightsView.MAIN)) }
+    BackHandler(onBack = back)
+    TextButton(onClick = back) { Text(tr("‹ Insights", "‹ বিশ্লেষণ")) }
+    when (place.view) {
+        InsightsView.DETAIL -> Detail(state, profile, place, move)
+        InsightsView.BODY -> {
+            Title(tr("Your body", "আপনার শরীর"))
             Rise(0) { ForecastCard(state.days, profile) }
             Rise(1) { BodyModelCard(state.days, profile) }
             Rise(2) { BodyClockCard(state.days) }
             Rise(3) { StressMapCard(state, viewModel) }
         }
-        else -> {
+        InsightsView.HABITS -> {
+            Title(tr("Habits & log", "অভ্যাস ও লগ"))
             Rise(0) { Journal(notes, viewModel) }
             Rise(1) { ExperimentCard(state.days, notes, viewModel) }
             Rise(2) { Effects(Habits.effects(notes.journal, state.days), notes) }
             Rise(3) { Water(notes, viewModel) }
             Rise(4) { QuickLog(notes, viewModel, profile.age) }
             if (profile.trackCycle) Rise(5) { CyclePanel(notes, viewModel) }
+        }
+        else -> {
+            Title(tr("Doctor report", "ডাক্তারের রিপোর্ট"))
+            Rise(0) { ReportCard(state.days, profile) }
         }
     }
 }
@@ -183,7 +188,7 @@ private fun Habit(tag: String, on: Boolean, modifier: Modifier, onClick: () -> U
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ArtIcon(habitGlyph(tag), if (on) Palette.Brand else Palette.Muted, 24.dp, play = if (on) Play.LOOP else Play.STILL)
-        Text(habitName(tag), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+        Text(habitName(tag), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -216,97 +221,6 @@ private fun Effects(effects: List<Effect>, notes: Notes) {
             )
         }
         if (effects.isNotEmpty()) Muted(tr("These go together. That does not prove one causes the other.", "এগুলো একসাথে ঘটেছে। একটা অন্যটার কারণ, তা প্রমাণ হয় না।"))
-    }
-}
-
-private class Series(
-    val name: String,
-    val color: Color,
-    val values: List<Double?>,
-    val unit: String = "",
-    val format: (Double) -> String = { it.roundToInt().toString() },
-)
-
-@OptIn(ExperimentalLayoutApi::class)
-private val TREND_DAY = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
-
-@Composable
-private fun Trends(days: List<DaySummary>, profile: Profile) {
-    // 0 stands for the current calendar week.
-    var length by rememberSaveable { mutableStateOf(7) }
-    var metric by rememberSaveable { mutableStateOf(0) }
-    val today = LocalDate.now()
-    val weekStart = today.with(TemporalAdjusters.previousOrSame(LocalPrefs.current.weekStart))
-    val dates = if (length == 0) {
-        (0L..6L).map { weekStart.plusDays(it) }
-    } else {
-        (length - 1 downTo 0).map { today.minusDays(it.toLong()) }
-    }
-    val byDate = days.associateBy { it.date }
-    val short = dates.size <= 7
-    val labels = dates.mapIndexed { i, date -> if (short || (dates.size - 1 - i) % 7 == 0) date.dayOfMonth.toString() else "" }
-
-    val all = listOf(
-        Series(tr("Recovery", "রিকভারি"), Palette.Good, dates.map { date ->
-            (RecoveryScore.compute(date, days, profile.sleepNeedMin) as? Recovery.Ready)?.score?.toDouble()
-        }),
-        Series(tr("Sleep", "ঘুম"), Palette.Sleep, dates.map { byDate[it]?.asleepMin?.let { min -> min / 60.0 } }, tr("h", "ঘণ্টা"), ::decimal),
-        Series("HRV", Palette.Hrv, dates.map { byDate[it]?.hrvMs }, "ms"),
-        Series(tr("Sleeping heart", "ঘুমের হার্ট"), Palette.Heart, dates.map { byDate[it]?.sleepHr }, "bpm"),
-        Series(tr("Load", "লোড"), Palette.MoveDeep, dates.map { byDate[it]?.load }, "", ::decimal),
-        Series(tr("Steps", "পদক্ষেপ"), Palette.Move, dates.map { byDate[it]?.steps?.toDouble() }),
-    )
-    val series = all[metric.coerceIn(0, all.lastIndex)]
-
-    TintCard(series.color) {
-        CardHead(tr("Trends", "ধারা"), Glyph.TREND, series.color)
-        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            all.forEachIndexed { i, item ->
-                FilterChip(
-                    selected = i == metric,
-                    onClick = { metric = i },
-                    label = { Text(item.name) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = item.color, selectedLabelColor = Palette.OnBrand),
-                )
-            }
-        }
-        val known = series.values.filterNotNull()
-        Row(verticalAlignment = Alignment.Bottom) {
-            BigValue(if (known.isEmpty()) "—" else series.format(known.average()), series.unit, series.color, 34)
-            Text(tr("  average", "  গড়"), Modifier.padding(bottom = 6.dp), color = Palette.Muted, fontSize = 13.sp)
-        }
-        if (known.isEmpty()) {
-            Muted(tr("No data for these days.", "এই দিনগুলোর ডেটা নেই।"))
-        } else {
-            BarChart(
-                series.values, labels, series.color, series.name, showValues = short,
-                // Recovery keeps its status colours, day by day.
-                colors = if (metric == 0) series.values.map { value ->
-                    value?.let {
-                        when {
-                            it >= 67 -> Palette.Good
-                            it >= 34 -> Palette.Warn
-                            else -> Palette.Bad
-                        }
-                    } ?: Palette.Line
-                } else null,
-                format = series.format,
-                detail = { i ->
-                    val value = series.values[i]?.let { "${series.format(it)} ${series.unit}".trim() } ?: tr("no data", "ডেটা নেই")
-                    "${TREND_DAY.format(dates[i])} · $value"
-                },
-            )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0, 7, 30).forEach {
-                FilterChip(
-                    selected = length == it,
-                    onClick = { length = it },
-                    label = { Text(if (it == 0) tr("This week", "এই সপ্তাহ") else tr("$it days", "$it দিন")) },
-                )
-            }
-        }
-        Muted(tr("A missing day stays empty. It is not counted as zero.", "যে দিনের ডেটা নেই সেটা ফাঁকা থাকে, শূন্য ধরা হয় না।"))
     }
 }
 
