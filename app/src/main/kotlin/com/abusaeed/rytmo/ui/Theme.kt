@@ -39,7 +39,7 @@ object Palette {
     /** Solid surfaces: dialogs and menus. */
     val Card = Color(0xFF0B3260)
     /** A step above a card: empty tracks, the box round a choice. */
-    val Elevated = Color(0xFF184678)
+    val Elevated = Color(0xFF26598C)
     val Line = Color(0x3897CADB)
     val Ink = Color(0xFFFFFFFF)
     val Muted = Color(0xFFC3DDEA)

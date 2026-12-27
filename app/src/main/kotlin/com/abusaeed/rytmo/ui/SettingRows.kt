@@ -1,5 +1,6 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -230,8 +231,8 @@ fun <T : Any> FieldsDialog(
 
 /** The first letter of the name in a circle, or a person icon. */
 @Composable
-fun Avatar(name: String, size: Int, modifier: Modifier = Modifier) {
-    Box(modifier.size(size.dp).clip(CircleShape).background(Palette.BrandSoft), contentAlignment = Alignment.Center) {
+fun Avatar(name: String, size: Int, modifier: Modifier = Modifier, shape: Shape = CircleShape) {
+    Box(modifier.size(size.dp).clip(shape).background(Palette.BrandSoft), contentAlignment = Alignment.Center) {
         val photo = LocalPhoto.current
         val first = name.trim()
         if (photo != null) {

@@ -1,5 +1,8 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -86,18 +89,18 @@ fun ActivityScreen(
     val kcal = Sources.preferredTotal(readings(DataType.ACTIVE_KCAL))
     val distance = Sources.preferredTotal(readings(DataType.DISTANCE))
     Rise(1) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(
                 tr("Active calories", "অ্যাক্টিভ ক্যালরি"), Glyph.CALORIES, Palette.MoveDeep,
                 if (kcal.isEmpty()) "—" else energyText(kcal.sumOf { it.value }, prefs.energyUnit),
                 kcal.firstOrNull()?.let { appName(it.source) } ?: tr("No data", "ডেটা নেই"),
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
             )
             Tile(
                 tr("Distance", "দূরত্ব"), Glyph.DISTANCE, Palette.Move,
                 if (distance.isEmpty()) "—" else distanceText(distance.sumOf { it.value }, prefs.distanceUnit),
                 distance.firstOrNull()?.let { appName(it.source) } ?: tr("No data", "ডেটা নেই"),
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }

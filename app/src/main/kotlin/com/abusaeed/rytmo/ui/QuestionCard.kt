@@ -162,7 +162,7 @@ fun QuestionCard(
         Text(say(words.question), fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
         val choice = parts?.get(2)?.toIntOrNull()
         if (answered == null || choice == null) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 words.answers.forEachIndexed { index, answer ->
                     OutlinedButton(
                         onClick = {

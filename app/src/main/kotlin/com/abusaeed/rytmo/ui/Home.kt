@@ -1,5 +1,6 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -79,7 +80,7 @@ fun Greeting(name: String, onProfile: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(name, 54, Modifier.clip(face).border(1.dp, Palette.Edge, face).clickable(onClick = onProfile))
+        Avatar(name, 54, Modifier.clip(face).border(1.dp, Palette.Edge, face).clickable(onClick = onProfile), face)
         Column(Modifier.weight(1f)) {
             Text("$hello ${DAY.format(LocalDate.now())}", color = Palette.Muted, fontSize = 13.sp)
             Text(
@@ -181,7 +182,15 @@ private fun Tab.glyph() = when (this) {
     Tab.INSIGHTS -> Glyph.INSIGHTS
 }
 
-/** The bar sits below the page; a small dot marks the chosen tab. */
+private fun Tab.colour() = when (this) {
+    Tab.TODAY -> Palette.Move
+    Tab.SLEEP -> Color(0xFFC9BEFF)
+    Tab.BODY -> Palette.Heart
+    Tab.ACTIVITY -> Palette.MoveDeep
+    Tab.INSIGHTS -> Palette.Oxygen
+}
+
+/** The bar sits below the page; each tab keeps its own colour and a dot marks the chosen one. */
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
     Row(
@@ -190,13 +199,13 @@ fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
         Tab.entries.forEach { tab ->
             val on = tab == selected
             val content = if (on) Palette.Ink else Palette.NavInk
-            val dot by animateColorAsState(if (on) Palette.Sky else Color.Transparent, label = "dot")
+            val dot by animateColorAsState(if (on) tab.colour() else Color.Transparent, label = "dot")
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(selected = on, role = Role.Tab) { onSelect(tab) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                ArtIcon(tab.glyph(), content, 26.dp, play = if (on) Play.LOOP else Play.STILL)
+                ArtIcon(tab.glyph(), if (on) tab.colour() else lerp(tab.colour(), Palette.BgEnd, 0.18f), 27.dp, play = if (on) Play.LOOP else Play.STILL)
                 Text(
                     tr(tab.en, tab.bn), color = content, fontSize = 11.5.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,

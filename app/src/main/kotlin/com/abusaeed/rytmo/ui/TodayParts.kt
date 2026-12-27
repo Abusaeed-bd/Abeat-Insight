@@ -114,6 +114,15 @@ fun HeroCard(
     }
 }
 
+/** Each shortcut's own colour, deep enough to read on a mist tile. */
+private fun tileInk(art: Art) = when (art) {
+    Glyph.SLEEP -> Color(0xFF5B45D6)
+    Glyph.HEART -> Color(0xFFD92D4C)
+    Glyph.ACTIVITY -> Color(0xFFD35F00)
+    Glyph.JOURNAL -> Color(0xFF07855A)
+    else -> Color(0xFF0277B5)
+}
+
 /** Square buttons to the places used most. */
 @Composable
 fun Shortcuts(items: List<Triple<Art, String, () -> Unit>>) {
@@ -128,7 +137,7 @@ fun Shortcuts(items: List<Triple<Art, String, () -> Unit>>) {
                         .semantics { contentDescription = name }
                         .clickable(role = Role.Button, onClick = go),
                     contentAlignment = Alignment.Center,
-                ) { ArtIcon(art, Paper.Ink, 28.dp) }
+                ) { ArtIcon(art, tileInk(art), 30.dp) }
                 Text(name, color = Palette.Muted, fontSize = 13.sp, maxLines = 1)
             }
         }
