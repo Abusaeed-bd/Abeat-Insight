@@ -222,7 +222,12 @@ private fun Screens(
                                 }
                             }
                             when (tab) {
-                                Tab.TODAY -> TodayScreen(state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND })
+                                Tab.TODAY -> TodayScreen(
+                                    state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND },
+                                ) {
+                                    insight = InsightsView.REPORT
+                                    tab = Tab.INSIGHTS
+                                }
                                 Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
                                 Tab.BODY -> BodyScreen(state, profile, notes, viewModel)
                                 Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel, { page = Page.PROFILE }) {

@@ -1,47 +1,49 @@
 package com.abusaeed.rytmo.ui
 
-import com.abusaeed.rytmo.data.FoodPhoto
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
-import com.abusaeed.rytmo.data.TripEntity
 import android.app.Application
 import android.app.backup.BackupManager
-import androidx.compose.ui.graphics.asImageBitmap
-import com.abusaeed.rytmo.data.ProfilePhoto
 import android.net.Uri
 import android.util.Log
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.abusaeed.rytmo.background.TripRecorder
-import com.abusaeed.rytmo.data.TripStore
 import com.abusaeed.rytmo.background.Background
 import com.abusaeed.rytmo.background.SummaryWidget
+import com.abusaeed.rytmo.background.TripRecorder
 import com.abusaeed.rytmo.data.Accent
 import com.abusaeed.rytmo.data.BackupFile
 import com.abusaeed.rytmo.data.FeedbackEntity
+import com.abusaeed.rytmo.data.FoodPhoto
 import com.abusaeed.rytmo.data.HealthSource
 import com.abusaeed.rytmo.data.JournalEntity
 import com.abusaeed.rytmo.data.LogEntity
+import com.abusaeed.rytmo.data.ProfilePhoto
 import com.abusaeed.rytmo.data.Repository
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.ThemeChoice
+import com.abusaeed.rytmo.data.TripEntity
+import com.abusaeed.rytmo.data.TripStore
 import com.abusaeed.rytmo.domain.AdviceKind
-import com.abusaeed.rytmo.domain.Feel
-import com.abusaeed.rytmo.domain.RawCodec
-import com.abusaeed.rytmo.domain.Sex
-import com.abusaeed.rytmo.domain.Verify
+import com.abusaeed.rytmo.domain.CoachMemory
+import com.abusaeed.rytmo.domain.CoachQuestion
+import com.abusaeed.rytmo.domain.CoachTopic
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
 import com.abusaeed.rytmo.domain.Experiment
-import com.abusaeed.rytmo.domain.HeightUnit
-import com.abusaeed.rytmo.domain.WeightUnit
+import com.abusaeed.rytmo.domain.Feel
 import com.abusaeed.rytmo.domain.Habits
+import com.abusaeed.rytmo.domain.HeightUnit
 import com.abusaeed.rytmo.domain.Rating
+import com.abusaeed.rytmo.domain.RawCodec
+import com.abusaeed.rytmo.domain.ReplyAction
+import com.abusaeed.rytmo.domain.Sex
+import com.abusaeed.rytmo.domain.Verify
+import com.abusaeed.rytmo.domain.WeightUnit
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -51,7 +53,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -306,6 +310,30 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private val mutableQuestions = MutableStateFlow(CoachMemory.decode(settings.coachMemory))
+    val questions = mutableQuestions.asStateFlow()
+
+    private fun keep(memory: CoachMemory) {
+        settings.coachMemory = memory.encode()
+        mutableQuestions.value = memory
+    }
+
+    fun questionShown(question: CoachQuestion) = keep(mutableQuestions.value.shown(question, LocalDate.now()))
+
+    fun answerQuestion(question: CoachQuestion, answer: Int) {
+        keep(mutableQuestions.value.answered(question, answer, Instant.now(), LocalDate.now()))
+        val bed = when (question.actions.getOrNull(answer)) {
+            ReplyAction.BED_AT_23 -> 23 * 60
+            ReplyAction.BED_AT_24 -> 0
+            else -> return
+        }
+        settings.bedGoal = bed
+        settings.bedNotice = true
+        Background.schedule(getApplication())
+    }
+
+    fun switchQuestions(topic: CoachTopic, on: Boolean) = keep(mutableQuestions.value.switch(topic, on))
+
     fun rate(kind: AdviceKind, helpful: Boolean) {
         viewModelScope.launch {
             database.notes().rate(FeedbackEntity(LocalDate.now().toString(), kind.name, helpful))
@@ -380,6 +408,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
             mutableProfile.value = readProfile()
             mutablePrefs.value = readPrefs()
+            mutableQuestions.value = CoachMemory.decode(settings.coachMemory)
             loadNotes()
             mutable.update { it.copy(days = repository.stored(), recent = recentReadings()) }
         }
@@ -414,6 +443,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             // Left on, so that the next backup puts an empty copy over the old one in the Google account.
             if (backedUp) setCloudBackup(true)
             mutableExperiment.value = null
+            mutableQuestions.value = CoachMemory()
             Background.schedule(getApplication())
             SummaryWidget.refresh(getApplication())
             removePhoto()

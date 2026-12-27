@@ -177,6 +177,16 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("morningNotice", false)
         set(value) = prefs.edit().putBoolean("morningNotice", value).apply()
 
+    /** What the coach questions remember; see CoachMemory. */
+    var coachMemory: String
+        get() = prefs.getString("coachMemory", "").orEmpty()
+        set(value) = prefs.edit().putString("coachMemory", value).apply()
+
+    /** A bedtime the person picked, as a minute of the day; -1 to use the worked out one. */
+    var bedGoal: Int
+        get() = prefs.getInt("bedGoal", -1)
+        set(value) = prefs.edit().putInt("bedGoal", value).apply()
+
     var bedNotice: Boolean
         get() = prefs.getBoolean("bedNotice", false)
         set(value) = prefs.edit().putBoolean("bedNotice", value).apply()

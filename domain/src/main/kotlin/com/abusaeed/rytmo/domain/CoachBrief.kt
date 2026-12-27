@@ -17,6 +17,7 @@ object CoachBrief {
         Then give at most three short suggestions that follow from those numbers.
         Use only the figures below. Do not work out new ones. If something is not there, say you do not have it.
         You are not a doctor. Do not diagnose and do not advise on medicines. Mention a doctor only if asked about a symptom or illness.
+        If they write about wanting to harm themselves, tell them to tell someone they trust now and to call 999.
 
         About Recovery: it is made of HRV against the person's usual (40%), sleeping heart rate against their usual (30%)
         and hours slept against need (30%). Higher HRV, a lower sleeping heart rate and enough sleep raise it.

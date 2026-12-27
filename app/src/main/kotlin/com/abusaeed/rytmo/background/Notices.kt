@@ -115,7 +115,7 @@ object Notices {
         val ending = if (minute >= 12 * 60) today else today.minusDays(1)
         val saved = RytmoDatabase.get(context).days().raw(ending.toString())?.let { RawCodec.decode(it.data) }
         val plan = SleepPlan.forNight(ending, days, settings.sleepNeedMin, saved?.sleep.orEmpty(), ZoneId.systemDefault())
-        val bedtime = Reminders.bedtime(settings.wakeAt, plan.total)
+        val bedtime = settings.bedGoal.takeIf { it >= 0 } ?: Reminders.bedtime(settings.wakeAt, plan.total)
         if (!Reminders.bedDue(minute, bedtime)) return
         val words = Language.wrap(context)
         val at = ZonedDateTime.now().withHour(bedtime / 60).withMinute(bedtime % 60)

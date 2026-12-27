@@ -40,6 +40,7 @@ import com.abusaeed.rytmo.domain.HealthMonitor
 import com.abusaeed.rytmo.domain.Input
 import com.abusaeed.rytmo.domain.Recovery
 import com.abusaeed.rytmo.domain.RecoveryScore
+import com.abusaeed.rytmo.domain.ReplyAction
 import com.abusaeed.rytmo.domain.SleepAnalysis
 import com.abusaeed.rytmo.domain.Sources
 import com.abusaeed.rytmo.domain.Vital
@@ -59,6 +60,7 @@ fun TodayScreen(
     viewModel: HomeViewModel,
     open: (Tab) -> Unit,
     openBand: () -> Unit,
+    openReport: () -> Unit,
 ) {
     val date = LocalDate.now()
     val zone = ZoneId.systemDefault()
@@ -133,6 +135,18 @@ fun TodayScreen(
     }
 
     Rise(2) { FeelCard(state, profile, notes, viewModel) }
+
+    Rise(2) {
+        QuestionCard(state, profile, notes, viewModel) { action ->
+            when (action) {
+                ReplyAction.REPORT -> openReport()
+                ReplyAction.BREATHE -> open(Tab.ACTIVITY)
+                ReplyAction.WEIGH -> open(Tab.BODY)
+                ReplyAction.BAND -> openBand()
+                else -> Unit
+            }
+        }
+    }
 
     Rise(2) {
         Shortcuts(

@@ -42,6 +42,8 @@ fun AutomaticSection(onChooseBand: () -> Unit) {
             if (on) runCatching { background.launch(setOf(HealthSource.BACKGROUND)) }
         } else {
             settings.bedNotice = on
+            // Switched off, a bedtime picked in a coach question is forgotten too.
+            if (!on) settings.bedGoal = -1
             bed = on
         }
         Background.schedule(context)

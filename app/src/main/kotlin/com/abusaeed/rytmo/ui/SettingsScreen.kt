@@ -1,54 +1,56 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.abusaeed.rytmo.data.Accent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abusaeed.rytmo.data.Accent
+import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.ThemeChoice
+import com.abusaeed.rytmo.domain.CoachTopic
 import com.abusaeed.rytmo.domain.DistanceUnit
 import com.abusaeed.rytmo.domain.EnergyUnit
 import com.abusaeed.rytmo.domain.HeightUnit
 import com.abusaeed.rytmo.domain.WeightUnit
-import com.abusaeed.rytmo.data.Settings
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
 
 /** The parts of Settings. [MENU] is the short list that opens the others. */
-enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, WEATHER, BACKUP, PRIVACY }
+enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY }
 
 @Composable
 private fun partName(part: SettingsPart) = when (part) {
@@ -57,6 +59,7 @@ private fun partName(part: SettingsPart) = when (part) {
     SettingsPart.LOOK -> tr("Look and language", "সাজ ও ভাষা")
     SettingsPart.UNITS -> tr("Units", "একক")
     SettingsPart.AUTOMATIC -> tr("Reminders and automatic", "মনে করানো ও নিজে থেকে")
+    SettingsPart.QUESTIONS -> tr("Coach questions", "কোচের প্রশ্ন")
     SettingsPart.WEATHER -> tr("Weather", "আবহাওয়া")
     SettingsPart.BACKUP -> tr("Backup", "Backup")
     SettingsPart.PRIVACY -> tr("Privacy and data", "গোপনীয়তা ও ডেটা")
@@ -89,6 +92,7 @@ fun SettingsScreen(
         SettingsPart.LOOK -> LookChoices(viewModel, onToggleLanguage, onAppearanceChanged)
         SettingsPart.UNITS -> UnitChoices(viewModel)
         SettingsPart.AUTOMATIC -> AutomaticSection(onChooseBand = onBand)
+        SettingsPart.QUESTIONS -> QuestionChoices(viewModel)
         SettingsPart.WEATHER -> WeatherChoices(viewModel)
         SettingsPart.BACKUP -> BackupSection(privacy, viewModel)
         SettingsPart.PRIVACY -> PrivacySection(privacy, viewModel)
@@ -164,6 +168,14 @@ private fun Menu(
             onClick = { onPart(SettingsPart.AUTOMATIC) }, icon = Glyph.SYNC, tint = Palette.Energy,
         )
         Divide()
+        val asked by viewModel.questions.collectAsStateWithLifecycle()
+        val topics = CoachTopic.entries.size - asked.off.size
+        SettingRow(
+            partName(SettingsPart.QUESTIONS),
+            sub = tr("$topics of ${CoachTopic.entries.size} subjects on", "${CoachTopic.entries.size} টার মধ্যে $topics টা বিষয় চালু"),
+            onClick = { onPart(SettingsPart.QUESTIONS) }, icon = Glyph.COACH, tint = Palette.Brand,
+        )
+        Divide()
         SettingRow(
             partName(SettingsPart.WEATHER), sub = weatherSummary(weather),
             onClick = { onPart(SettingsPart.WEATHER) }, icon = Glyph.CLOUD, tint = Palette.Oxygen,
@@ -190,6 +202,40 @@ private fun Menu(
 
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     Muted("Abeat Insight $version", Modifier.fillMaxWidth().wrapContentWidth())
+}
+
+/** Which subjects the coach may ask about, and the bedtime picked in one of its questions. */
+@Composable
+private fun QuestionChoices(viewModel: HomeViewModel) {
+    val memory by viewModel.questions.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    var bedGoal by remember { mutableIntStateOf(settings.bedGoal) }
+    Muted(
+        tr(
+            "At most two questions a day, on Today. They are picked on this phone from your own readings. A safety message can come even after two.",
+            "দিনে সর্বোচ্চ ২টা প্রশ্ন, Today পাতায়। আপনার ডেটা দেখে ফোনেই বাছা হয়। নিরাপত্তার বার্তা ২টার পরেও আসতে পারে।",
+        ),
+    )
+    Column(Modifier.fillMaxWidth().card()) {
+        CoachTopic.entries.forEachIndexed { index, topic ->
+            if (index > 0) Divide()
+            SwitchRow(topicName(topic), topic !in memory.off, { viewModel.switchQuestions(topic, it) })
+        }
+    }
+    if (bedGoal >= 0) {
+        Column(Modifier.fillMaxWidth().card()) {
+            SettingRow(
+                tr("Your picked bedtime: ", "আপনার ঠিক করা ঘুমের সময়: ") +
+                    if (bedGoal == 0) tr("midnight", "রাত ১২টা") else tr("11 pm", "রাত ১১টা"),
+                sub = tr("Tap to use the worked out time instead", "হিসাব করা সময়ে ফিরতে চাপুন"),
+                onClick = {
+                    settings.bedGoal = -1
+                    bedGoal = -1
+                },
+            )
+        }
+    }
 }
 
 @Composable
