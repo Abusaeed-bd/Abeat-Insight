@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.domain.StageType
+import com.abusaeed.rytmo.domain.Span
 import android.Manifest
 import android.app.TimePickerDialog
 import android.os.Build
@@ -78,6 +80,14 @@ fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, op
                 val wake = day.wakeTime
                 if (bed != null && wake != null) Text("${clock(bed)} – ${clock(wake)}", color = Palette.Brand, fontSize = 14.sp)
                 if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
+                LocalPrefs.current.fast?.let { fast ->
+                    val spans = stages.filter { it.type != StageType.AWAKE }.map { Span(it.start, it.end) }
+                    if (spans.isNotEmpty()) {
+                        val (before, after) = fast.split(spans, date, zone)
+                        Line(tr("Asleep before sehri ended", "সেহরির শেষ সময়ের আগে ঘুম"), hm(before))
+                        Line(tr("Asleep after it", "তার পরে ঘুম"), hm(after))
+                    }
+                }
             }
         }
 

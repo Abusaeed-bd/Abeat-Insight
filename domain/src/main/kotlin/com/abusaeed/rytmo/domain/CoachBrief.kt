@@ -33,6 +33,7 @@ object CoachBrief {
         age: Int,
         habits: Map<LocalDate, Set<String>>,
         feelings: Map<LocalDate, Int> = emptyMap(),
+        fast: FastTimes? = null,
     ): String {
         val lines = days.filter { it.date > today.minusDays(DAYS) && it.date <= today }
             .sortedByDescending { it.date }
@@ -56,6 +57,7 @@ object CoachBrief {
             "age $age".takeIf { age > 0 },
             "needs about ${length(sleepNeedMin)} of sleep",
             "step goal $stepGoal",
+            fast?.let { "fasting for Ramadan, so suggest no food or water between ${hourMinute(it.sehriEnds)} and ${hourMinute(it.iftar)}" },
         ).joinToString(", ")
         val figures = if (lines.isEmpty()) "There are no readings yet." else lines.joinToString("\n")
         val summary = (listOfNotNull(recovery(days, today, sleepNeedMin)) + week(days, today, sleepNeedMin))
@@ -64,6 +66,8 @@ object CoachBrief {
             (if (summary.isEmpty()) "" else "$summary\n") +
             "Their recent days, newest first:\n$figures"
     }
+
+    private fun hourMinute(minute: Int) = "%02d:%02d".format(java.util.Locale.ENGLISH, minute / 60, minute % 60)
 
     /** Today's score taken apart, so the model is told what holds it back instead of guessing. */
     private fun recovery(days: List<DaySummary>, today: LocalDate, need: Int): String? {

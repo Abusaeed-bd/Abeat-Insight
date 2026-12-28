@@ -1,5 +1,6 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.domain.FastTimes
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,6 +82,7 @@ private fun coachData(
     minute: Int,
     now: Instant,
     zone: ZoneId,
+    fast: FastTimes?,
 ): CoachData {
     fun logged(type: String) = notes.logs.filter { it.type == type }.sortedBy { it.time }
         .map { Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() to it.value }
@@ -95,7 +97,9 @@ private fun coachData(
         feelings = notes.feelings(),
         weights = logged("weight"),
         waterToday = water.filter { it.first == today }.sumOf { it.second }.roundToInt(),
-        logsWater = water.any { it.first >= today.minusDays(7) },
+        // In Ramadan the day's water is not a calendar day's, and Today's card looks after it.
+        logsWater = fast == null && water.any { it.first >= today.minusDays(7) },
+        fasting = fast?.fasting(minute) == true,
         stress = stress,
         heart = state.recent.heartRate.filter { it.source == Biokoop.SOURCE },
         bandSteps = state.recent.bandSteps,
@@ -136,13 +140,14 @@ fun QuestionCard(
     val answered = parts?.let { p -> CoachQuestion.entries.firstOrNull { it.name == p[1] } }
 
     val minute = LocalTime.now().let { it.hour * 60 + it.minute }
+    val fast = LocalPrefs.current.fast
     // Not before the day's readings are in, or a missing night would be asked about too early.
-    val picked = remember(state, profile, notes, memory, stress, trips, weather, today, minute) {
+    val picked = remember(state, profile, notes, memory, stress, trips, weather, today, minute, fast) {
         val samples = stress
         if (samples == null || state.syncing) {
             null
         } else {
-            val data = coachData(state, profile, notes, samples, trips, weather.now?.forecast?.feels, today, minute, now, zone)
+            val data = coachData(state, profile, notes, samples, trips, weather.now?.forecast?.feels, today, minute, now, zone, fast)
             CoachQuestions.next(data, memory, now)
         }
     }

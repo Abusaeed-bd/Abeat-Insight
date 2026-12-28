@@ -170,6 +170,19 @@ class Settings(context: Context) {
         get() = prefs.getStringSet("openCards", emptySet()).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet("openCards", value).apply()
 
+    var ramadan: Boolean
+        get() = prefs.getBoolean("ramadan", false)
+        set(value) = prefs.edit().putBoolean("ramadan", value).apply()
+
+    /** Minutes after midnight, as the person reads them from their timetable. */
+    var sehriAt: Int
+        get() = prefs.getInt("sehriAt", 5 * 60)
+        set(value) = prefs.edit().putInt("sehriAt", value).apply()
+
+    var iftarAt: Int
+        get() = prefs.getInt("iftarAt", 18 * 60)
+        set(value) = prefs.edit().putInt("iftarAt", value).apply()
+
     var coachMemory: String
         get() = prefs.getString("coachMemory", "").orEmpty()
         set(value) = prefs.edit().putString("coachMemory", value).apply()

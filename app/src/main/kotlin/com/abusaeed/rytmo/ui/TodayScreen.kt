@@ -96,6 +96,8 @@ fun TodayScreen(
 
     Rise(0) { WeatherRow(viewModel.weather) }
 
+    LocalPrefs.current.fast?.let { fast -> Rise(1) { RamadanCard(fast, notes, viewModel) } }
+
     Rise(1) {
         HeroCard(
             headline = headline(recovery),
@@ -141,6 +143,8 @@ fun TodayScreen(
             )
         }
     }
+
+    Rise(2) { DriftCard(state.days) }
 
     Rise(2) { FeelCard(state, profile, notes, viewModel) }
 

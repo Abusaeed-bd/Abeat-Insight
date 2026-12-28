@@ -72,6 +72,9 @@ fun InsightsMain(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Door(tr("Your body", "আপনার শরীর"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.BODY)) }
         Door(tr("Habits & log", "অভ্যাস ও লগ"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.HABITS)) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Door(tr("Months and years", "মাস ও বছর"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REVIEW)) }
         Door(tr("Doctor report", "ডাক্তারের রিপোর্ট"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REPORT)) }
     }
 }

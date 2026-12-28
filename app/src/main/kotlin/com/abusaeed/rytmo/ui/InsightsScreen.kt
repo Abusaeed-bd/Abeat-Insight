@@ -84,7 +84,7 @@ fun habitName(tag: String): String = when (tag) {
 }
 
 /** The pages of the Insights tab. */
-enum class InsightsView { MAIN, DETAIL, BODY, HABITS, REPORT }
+enum class InsightsView { MAIN, DETAIL, BODY, HABITS, REPORT, REVIEW }
 
 /** Where the person is inside Insights: the page, the measure it is about and how many days are compared. */
 data class InsightsPlace(val view: InsightsView, val measure: Measure, val length: Int)
@@ -114,6 +114,10 @@ fun InsightsScreen(
             Rise(1) { BodyModelCard(state.days, profile) }
             Rise(2) { BodyClockCard(state.days) }
             Rise(3) { StressMapCard(state, viewModel) }
+        }
+        InsightsView.REVIEW -> {
+            Title(tr("Months and years", "মাস ও বছর"))
+            PeriodReview(state.days, profile.sleepNeedMin)
         }
         InsightsView.HABITS -> {
             Title(tr("Habits & log", "অভ্যাস ও লগ"))
@@ -228,13 +232,17 @@ private fun Effects(effects: List<Effect>, notes: Notes) {
 @Composable
 private fun Water(notes: Notes, viewModel: HomeViewModel) {
     val today = LocalDate.now()
-    val water = notes.logs.filter { it.type == "water" && dateOf(it) == today }.sumOf { it.value }.roundToInt()
+    // While fasting, a day of drinking runs from one iftar to the next sehri, across midnight.
+    val since = LocalPrefs.current.fast?.openedAt(rememberNow())?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
+    val water = notes.logs
+        .filter { it.type == "water" && if (since != null) it.time >= since else dateOf(it) == today }
+        .sumOf { it.value }.roundToInt()
     val level by animateFloatAsState((water / 2000f).coerceIn(0f, 1f), tween(900), label = "level")
     val wave = rememberInfiniteTransition(label = "water")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "wave")
     val color = Palette.Oxygen
     TintCard(color) {
-        CardHead(tr("Water today", "আজকের পানি"), Glyph.WATER, color) {
+        CardHead(if (since != null) tr("Water since iftar", "ইফতারের পর পানি") else tr("Water today", "আজকের পানি"), Glyph.WATER, color) {
             BigValue("$water", "ml", color, 26)
         }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -62,6 +62,7 @@ object BackupFile {
                 .put("heightUnit", settings.heightUnit.name).put("weightUnit", settings.weightUnit.name)
                 .put("distanceUnit", settings.distanceUnit.name).put("energyUnit", settings.energyUnit.name)
                 .put("weekStart", settings.weekStart.name)
+                .put("ramadan", settings.ramadan).put("sehriAt", settings.sehriAt).put("iftarAt", settings.iftarAt)
                 .put("coach", settings.coachMemory),
         )
         GZIPOutputStream(out).bufferedWriter().use { it.write(root.toString()) }
@@ -142,6 +143,9 @@ object BackupFile {
         named("distanceUnit", DistanceUnit.entries)?.let { settings.distanceUnit = it }
         named("energyUnit", EnergyUnit.entries)?.let { settings.energyUnit = it }
         named("weekStart", DayOfWeek.values().toList())?.let { settings.weekStart = it }
+        settings.ramadan = o.optBoolean("ramadan")
+        settings.sehriAt = o.optInt("sehriAt", settings.sehriAt)
+        settings.iftarAt = o.optInt("iftarAt", settings.iftarAt)
         settings.coachMemory = o.optString("coach")
     }
 

@@ -64,6 +64,8 @@ data class CoachData(
     /** Minutes of walks, runs and rides on a bicycle in seven days; null if trips are not recorded. */
     val activeMinutes: Int? = null,
     val feelsLike: Double? = null,
+    /** True during a Ramadan fast, when nothing that asks to eat or drink should be said. */
+    val fasting: Boolean = false,
 )
 
 /** What has happened to one question so far. Days are epoch days. */
@@ -223,13 +225,17 @@ object CoachQuestions {
     private const val SHORT = 60
     private const val HOT = 35.0
     private const val VERY_HOT = 38.0
+
+    /** A sign of illness from heat is still asked about while fasting; these two are not. */
+    private val ASKS_TO_DRINK = setOf(CoachQuestion.LITTLE_WATER, CoachQuestion.FEELING_HOT)
     private const val TIRED = 2
 
     /** The one to show now: first whatever is already open today, then the next that is due. */
     fun next(data: CoachData, memory: CoachMemory, now: Instant): CoachQuestion? {
         val today = data.today.toEpochDay()
         val hour = data.minute / 60
-        fun usable(q: CoachQuestion) = q.topic !in memory.off && hour >= q.time.from && hour < q.time.until
+        fun usable(q: CoachQuestion) = q.topic !in memory.off && hour >= q.time.from && hour < q.time.until &&
+            !(data.fasting && q in ASKS_TO_DRINK)
 
         val open = CoachQuestion.entries.filter {
             val a = memory.asked[it]

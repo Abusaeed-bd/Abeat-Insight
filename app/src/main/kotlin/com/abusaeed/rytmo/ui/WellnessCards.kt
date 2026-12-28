@@ -41,7 +41,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 @Composable
-fun FitnessCard(days: List<DaySummary>, profile: Profile) {
+fun FitnessCard(days: List<DaySummary>, profile: Profile, viewModel: HomeViewModel) {
     val today = LocalDate.now()
     val now = remember(days, profile.age) { Fitness.estimate(today, days, profile.age) }
     val before = remember(days, profile.age) { Fitness.estimate(today.minusDays(28), days, profile.age) }
@@ -69,6 +69,7 @@ fun FitnessCard(days: List<DaySummary>, profile: Profile) {
                 ),
             )
         }
+        WalkFitness(viewModel)
     }
 }
 

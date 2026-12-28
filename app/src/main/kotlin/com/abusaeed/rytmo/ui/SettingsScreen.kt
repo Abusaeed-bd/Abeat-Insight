@@ -39,7 +39,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** The parts of Settings. [MENU] is the short list that opens the others. */
-enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY }
+enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY, RAMADAN }
 
 @Composable
 private fun partName(part: SettingsPart) = when (part) {
@@ -50,6 +50,7 @@ private fun partName(part: SettingsPart) = when (part) {
     SettingsPart.AUTOMATIC -> tr("Reminders and automatic", "মনে করানো ও নিজে থেকে")
     SettingsPart.QUESTIONS -> tr("Coach questions", "কোচের প্রশ্ন")
     SettingsPart.WEATHER -> tr("Weather", "আবহাওয়া")
+    SettingsPart.RAMADAN -> tr("Ramadan mode", "রমজান মোড")
     SettingsPart.BACKUP -> tr("Backup", "Backup")
     SettingsPart.PRIVACY -> tr("Privacy and data", "গোপনীয়তা ও ডেটা")
 }
@@ -83,6 +84,7 @@ fun SettingsScreen(
         SettingsPart.AUTOMATIC -> AutomaticSection(onChooseBand = onBand)
         SettingsPart.QUESTIONS -> QuestionChoices(viewModel)
         SettingsPart.WEATHER -> WeatherChoices(viewModel)
+        SettingsPart.RAMADAN -> RamadanChoices(viewModel)
         SettingsPart.BACKUP -> BackupSection(privacy, viewModel)
         SettingsPart.PRIVACY -> PrivacySection(privacy, viewModel)
     }
@@ -149,6 +151,14 @@ private fun Menu(
         SettingRow(
             partName(SettingsPart.AUTOMATIC), sub = tr("$reminders reminders on, $background", "$reminders টা মনে করানো চালু, $background"),
             onClick = { onPart(SettingsPart.AUTOMATIC) }, icon = Glyph.SYNC, tint = Palette.Energy,
+        )
+        Divide()
+        SettingRow(
+            partName(SettingsPart.RAMADAN),
+            sub = prefs.fast?.let {
+                tr("On, sehri ${clock(it.sehriEnds)}, iftar ${clock(it.iftar)}", "চালু, সেহরি ${clock(it.sehriEnds)}, ইফতার ${clock(it.iftar)}")
+            } ?: tr("Off", "বন্ধ"),
+            onClick = { onPart(SettingsPart.RAMADAN) }, icon = Glyph.SLEEP, tint = Palette.Sleep,
         )
         Divide()
         val asked by viewModel.questions.collectAsStateWithLifecycle()

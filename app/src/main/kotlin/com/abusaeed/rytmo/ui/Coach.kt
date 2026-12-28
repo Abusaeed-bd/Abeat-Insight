@@ -64,11 +64,17 @@ fun CoachCards(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
 
     val advice = Coach.advise(today, state.days, profile.sleepNeedMin, notes.journal, notes.ratings)
     if (advice.isEmpty()) return
+    val now = rememberNow()
+    val fasting = LocalPrefs.current.fast?.fasting(now.hour * 60 + now.minute) == true
     Panel {
         Heading(tr("Coach", "কোচ"), tr("On this phone", "ফোনের ভেতরে"))
         advice.forEach { item ->
             Text(
-                if (late && item.kind == AdviceKind.EARLIER_BED) {
+                if (fasting && item.kind == AdviceKind.REST_DAY) {
+                    tr("Recovery is low. Keep today light and skip hard exercise.", "রিকভারি কম। আজ হালকা থাকুন, ভারী ব্যায়াম বাদ দিন।")
+                } else if (fasting && item.kind == AdviceKind.PUSH_DAY) {
+                    tr("Recovery is good. If you want harder exercise, do it after iftar.", "রিকভারি ভালো। ভারী ব্যায়াম করতে চাইলে ইফতারের পরে করুন।")
+                } else if (late && item.kind == AdviceKind.EARLIER_BED) {
                     tr("It is late now. Try to get to sleep soon.", "অনেক রাত হয়ে গেছে। এখন ঘুমিয়ে পড়ার চেষ্টা করুন।")
                 } else {
                     adviceText(item, clock(profile.wakeAt - tonightPlan(state, profile).total))

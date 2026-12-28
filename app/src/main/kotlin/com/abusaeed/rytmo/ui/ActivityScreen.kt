@@ -205,7 +205,7 @@ fun ActivityScreen(
         }
     }
 
-    Rise(6) { FitnessCard(state.days, profile) }
+    Rise(6) { FitnessCard(state.days, profile, viewModel) }
     Rise(7) { BreathingCard(band) }
 }
 

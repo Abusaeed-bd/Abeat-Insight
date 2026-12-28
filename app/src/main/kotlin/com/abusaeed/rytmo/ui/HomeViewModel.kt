@@ -1,5 +1,8 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.domain.WalkEffort
+import com.abusaeed.rytmo.domain.TripKind
+import com.abusaeed.rytmo.domain.FastTimes
 import android.app.Application
 import android.app.backup.BackupManager
 import android.net.Uri
@@ -84,6 +87,8 @@ data class Prefs(
     val energyUnit: EnergyUnit = EnergyUnit.KCAL,
     val largeText: Boolean = false,
     val weekStart: DayOfWeek = DayOfWeek.SATURDAY,
+    /** Set while Ramadan mode is on. */
+    val fast: FastTimes? = null,
 )
 
 data class HomeState(
@@ -214,6 +219,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private fun readPrefs() = Prefs(
         settings.heightUnit, settings.weightUnit, settings.distanceUnit,
         settings.energyUnit, settings.largeText, settings.weekStart,
+        FastTimes(settings.sehriAt, settings.iftarAt).takeIf { settings.ramadan },
     )
 
     private val mutablePrefs = MutableStateFlow(readPrefs())
@@ -226,7 +232,29 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings.energyUnit = prefs.energyUnit
         settings.weekStart = prefs.weekStart
         settings.largeText = prefs.largeText
+        settings.ramadan = prefs.fast != null
+        prefs.fast?.let {
+            settings.sehriAt = it.sehriEnds
+            settings.iftarAt = it.iftar
+        }
         mutablePrefs.value = prefs
+    }
+
+    /** The times are kept when the mode is off, so they need not be typed in again. */
+    fun setRamadan(on: Boolean) =
+        savePrefs(mutablePrefs.value.copy(fast = FastTimes(settings.sehriAt, settings.iftarAt).takeIf { on }))
+
+    /** Recorded walks of the last twelve weeks, each with the heart rate saved for it. */
+    suspend fun walkEfforts(trips: List<TripEntity>): List<WalkEffort> {
+        val zone = ZoneId.systemDefault()
+        val from = LocalDate.now().minusDays(83)
+        return trips.filter { it.kind == TripKind.WALK.name }.mapNotNull { trip ->
+            val start = Instant.ofEpochMilli(trip.startTime)
+            val date = start.atZone(zone).toLocalDate()
+            if (date.isBefore(from)) return@mapNotNull null
+            val heart = repository.heartBetween(start, Instant.ofEpochMilli(trip.endTime)) ?: return@mapNotNull null
+            WalkEffort(date, trip.metres, trip.movingSec, heart)
+        }
     }
 
     private val mutablePhoto = MutableStateFlow(ProfilePhoto.load(getApplication<Application>())?.asImageBitmap())
