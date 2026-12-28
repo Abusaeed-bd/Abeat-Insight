@@ -19,8 +19,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 42
-        versionName = "0.29.0"
+        versionCode = 43
+        versionName = "0.30.0"
         // Phones only; leaving out the emulator builds of the AI library keeps the app smaller.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -41,6 +41,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Robolectric stands in for a phone, so these tests run on the build server.
+    testOptions {
+        unitTests { isIncludeAndroidResources = true }
     }
 }
 
@@ -78,4 +83,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.15.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

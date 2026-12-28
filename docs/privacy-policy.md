@@ -16,7 +16,9 @@ advertising, no analytics, and no server of its own. The developer does not rece
 | When the screen is on or off (usage access) | If you turn it on in Android settings | Screen time. Which apps you use is not read |
 | What you type: journal, water, food, weight, cycle, profile | When you enter it | Your own records |
 
-All of it is kept on your phone.
+All of it is kept on your phone. The app also keeps, only on the phone and out of every backup,
+a copy of its database from before the latest updates, and a report of where the code stopped if
+the app ever crashed (no health data). You send that report only if you choose to.
 
 ## What leaves the phone, and only if you use the feature
 

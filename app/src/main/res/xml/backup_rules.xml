@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. Everything is backed up except the AI coach's model, which is large and can be fetched again. -->
+<!-- Android 11 and older. Everything is backed up except the AI coach's model, which is large and can
+     be fetched again, the copies taken before updates, and the crash report. -->
 <full-backup-content>
     <exclude domain="external" path="ai" />
+    <exclude domain="file" path="before-update" />
+    <exclude domain="file" path="before-update-replaced" />
+    <exclude domain="file" path="crash.txt" />
+    <exclude domain="sharedpref" path="guard.xml" />
 </full-backup-content>

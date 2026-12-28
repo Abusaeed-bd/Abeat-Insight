@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.data.CrashLog
+import com.abusaeed.rytmo.data.UpdateCopy
 import com.abusaeed.rytmo.domain.WalkEffort
 import com.abusaeed.rytmo.domain.TripKind
 import com.abusaeed.rytmo.domain.FastTimes
@@ -454,6 +456,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) {
                 database.clearAllTables()
                 TripStore.deleteAll(getApplication())
+                UpdateCopy.deleteAll(getApplication())
+                CrashLog.delete(getApplication())
                 FoodPhoto.saveKey(getApplication(), "")
             }
             if (settings.googleEmail.isNotEmpty()) googleSignOut(getApplication())

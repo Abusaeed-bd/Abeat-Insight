@@ -194,12 +194,15 @@ abstract class RytmoDatabase : RoomDatabase() {
         }
 
         fun get(context: Context): RytmoDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, RytmoDatabase::class.java, "rytmo.db")
+            instance ?: build(context, "rytmo.db").also { instance = it }
+        }
+
+        /** Apart from [get] so that tests can bring an old database up to date. */
+        internal fun build(context: Context, name: String): RytmoDatabase =
+            Room.databaseBuilder(context.applicationContext, RytmoDatabase::class.java, name)
                 .addMigrations(FROM_2_TO_3, FROM_3_TO_4)
                 // Only the very first test build used version 1.
                 .fallbackToDestructiveMigrationFrom(true, 1)
                 .build()
-                .also { instance = it }
-        }
     }
 }

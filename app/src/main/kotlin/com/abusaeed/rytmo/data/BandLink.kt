@@ -38,6 +38,14 @@ enum class LinkStep { NONE, CONNECTING, FINDING_SERVICE, SUBSCRIBING, READY, NO_
  */
 @SuppressLint("MissingPermission")
 class BandLink(private val context: Context) {
+    companion object {
+        /**
+         * Other watches can offer the same Bluetooth service as the BioKoop, so the name decides.
+         * A device whose name is not known is let through.
+         */
+        fun isBand(name: String?) = name == null || name.contains("biokoop", ignoreCase = true)
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private var gatt: BluetoothGatt? = null
@@ -91,6 +99,11 @@ class BandLink(private val context: Context) {
     private suspend fun attempt(address: String): Boolean {
         close()
         val device = manager.adapter?.getRemoteDevice(address) ?: return false
+        // Nothing is sent to anything else.
+        if (!isBand(device.name)) {
+            move(LinkStep.NO_SERVICE)
+            return false
+        }
         val result = CompletableDeferred<Boolean>()
         ready = result
         move(LinkStep.CONNECTING)

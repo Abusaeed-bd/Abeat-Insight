@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.data.UpdateCopy
+import android.content.Intent
 import android.app.KeyguardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,6 +65,8 @@ fun BackupSection(privacy: Privacy, viewModel: HomeViewModel) {
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) viewModel.importFrom(it)
     }
+
+    UpdateCopyRow()
 
     Section(tr("Backup", "Backup")) {
         SwitchRow(
@@ -181,4 +185,50 @@ fun PrivacySection(privacy: Privacy, viewModel: HomeViewModel) {
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel", "বাতিল")) } },
         )
     }
+}
+
+/** The database as it was before the latest update, to be put back if the update damaged it. */
+@Composable
+private fun UpdateCopyRow() {
+    val context = LocalContext.current
+    val newest = remember { UpdateCopy.copies(context).firstOrNull() } ?: return
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val taken = Instant.ofEpochMilli(newest)
+    val date = taken.atZone(ZoneId.systemDefault()).toLocalDate()
+    val at = "$date ${clock(taken)}"
+
+    Section(tr("Copy taken before an update", "আপডেটের আগের কপি")) {
+        SettingRow(
+            tr("Put this copy back", "এই কপি ফিরিয়ে আনুন"),
+            sub = tr("Taken $at. Only if data went missing after an update.", "নেওয়া হয়েছে $at। আপডেটের পর ডেটা হারালে তবেই।"),
+            onClick = { asking = true },
+        )
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(tr("Go back to the copy?", "কপিতে ফিরে যাবেন?")) },
+            text = {
+                Text(
+                    tr(
+                        "What was written in the app after $at, such as journal, water, weight and trips, will not be in it. The app will close and open again.",
+                        "$at-এর পরে অ্যাপে যা লিখেছেন, যেমন journal, পানি, ওজন ও পথ, সেগুলো এতে থাকবে না। অ্যাপ বন্ধ হয়ে আবার খুলবে।",
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    UpdateCopy.restoreAtNextStart(context, newest)
+                    restartApp(context)
+                }) { Text(tr("Put back", "ফিরিয়ে আনুন")) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(tr("Cancel", "বাতিল")) } },
+        )
+    }
+}
+
+private fun restartApp(context: Context) {
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    Runtime.getRuntime().exit(0)
 }

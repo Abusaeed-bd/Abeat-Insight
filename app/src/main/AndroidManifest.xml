@@ -52,6 +52,7 @@
     </queries>
 
     <application
+        android:name=".AbeatApplication"
         android:allowBackup="true"
         android:backupAgent=".RytmoBackupAgent"
         android:fullBackupOnly="true"

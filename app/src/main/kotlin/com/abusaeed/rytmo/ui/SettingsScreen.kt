@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.data.CrashLog
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -264,6 +266,8 @@ private fun HealthData(onBand: () -> Unit, onHealthConnect: () -> Unit, onDataCh
             partName(SettingsPart.SENSOR), sub = tr("Live readings from a chest strap or another band", "চেস্ট স্ট্র্যাপ বা অন্য ব্যান্ডের লাইভ রিডিং"),
             onClick = onSensor, icon = Glyph.HEART, tint = Palette.Heart,
         )
+        Divide()
+        CrashRow()
     }
 }
 
@@ -341,4 +345,27 @@ private fun WeatherChoices(viewModel: HomeViewModel) {
         }
     }
     if (setup) WeatherSetup(viewModel.weather) { setup = false }
+}
+
+/** Shares where the app last stopped, if it ever did. */
+@Composable
+private fun CrashRow() {
+    val context = LocalContext.current
+    val report = remember { CrashLog.read(context) }
+    SettingRow(
+        tr("Crash report", "অ্যাপ বন্ধ হওয়ার রিপোর্ট"),
+        sub = if (report == null) {
+            tr("None recorded", "কিছু জমা নেই")
+        } else {
+            tr("Tap to send. Code places only, no health data.", "পাঠাতে চাপুন। শুধু কোডের জায়গা, কোনো স্বাস্থ্য ডেটা নেই।")
+        },
+        onClick = report?.let {
+            {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it)
+                runCatching { context.startActivity(Intent.createChooser(send, null)) }
+                Unit
+            }
+        },
+        icon = Glyph.REPORT, tint = Palette.Warn,
+    )
 }

@@ -107,6 +107,15 @@ fun BandScreen(viewModel: HomeViewModel, onBack: () -> Unit) {
         SettingRow(tr("Look again", "আবার খুঁজুন"), color = Palette.Brand, onClick = band::look)
     }
 
+    state.notBand?.let {
+        Muted(
+            tr(
+                "$it is not a BioKoop, so nothing was sent to it. Its data can come through Health Connect if its own app writes there.",
+                "$it BioKoop নয়, তাই ওটাতে কিছু পাঠানো হয়নি। ওটার নিজের অ্যাপ Health Connect-এ লিখলে সেখান থেকে ডেটা আসবে।",
+            ),
+        )
+    }
+
     if (state.address.isNotEmpty()) {
         TintCard {
             val status = when (state.step) {

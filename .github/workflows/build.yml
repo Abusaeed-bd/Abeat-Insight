@@ -61,6 +61,14 @@ jobs:
           name: rytmo-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
       # After the upload, so that a finding does not keep the app from being tried.
+      - name: Test the app (database updates, copies, crash report)
+        run: |
+          set -o pipefail
+          bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee test.log
+      - name: Show failed tests
+        if: failure() && hashFiles('test.log') != ''
+        run: |
+          grep -E 'FAILED|^\s+(java|org|android)\.\S*(Exception|Error)|What went wrong' -A3 test.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
       - name: Look for mistakes (lint)
         run: |
           set -o pipefail

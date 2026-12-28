@@ -31,6 +31,8 @@ data class BandState(
     val bluetoothOn: Boolean = false,
     val devices: List<FoundDevice> = emptyList(),
     val address: String = "",
+    /** The name of a device that was tapped but is not a BioKoop. */
+    val notBand: String? = null,
     val auto: Boolean = false,
     val step: LinkStep = LinkStep.NONE,
     val reading: Boolean = false,
@@ -94,6 +96,11 @@ class BandController(
     /** Looks again at the permission, Bluetooth and the known devices. */
     fun look() {
         val devices = link.devices()
+        // An earlier version let another watch be chosen as the band.
+        val chosen = devices.firstOrNull { it.address == settings.bandAddress }
+        if (chosen != null && !BandLink.isBand(chosen.name)) {
+            settings.bandAddress = devices.singleOrNull { BandLink.isBand(it.name) }?.address.orEmpty()
+        }
         mutable.update {
             it.copy(
                 allowed = link.allowed(), bluetoothOn = link.bluetoothOn(), devices = devices,
@@ -103,7 +110,15 @@ class BandController(
     }
 
     fun choose(address: String) {
+        val device = mutable.value.devices.firstOrNull { it.address == address }
+        if (device != null && !BandLink.isBand(device.name)) {
+            mutable.update { it.copy(notBand = device.name) }
+            return
+        }
+        // A line left open to the earlier choice would go on being read.
+        close()
         settings.bandAddress = address
+        mutable.update { it.copy(notBand = null, answered = emptyMap(), readAt = null, battery = null, live = null) }
         look()
         read(stay = true)
     }
