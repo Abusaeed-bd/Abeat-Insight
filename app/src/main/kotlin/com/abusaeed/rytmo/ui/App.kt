@@ -233,10 +233,15 @@ private fun Screens(
                                     }
                                     Tab.SLEEP -> SleepScreen(state, profile, viewModel, { page = Page.BAND }, viewModel::saveProfile)
                                     Tab.BODY -> BodyScreen(state, profile, notes, viewModel) { page = Page.BAND }
-                                    Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel, { page = Page.PROFILE }, { page = Page.BAND }) {
-                                        trip = it
-                                        page = Page.TRIPS
-                                    }
+                                    Tab.ACTIVITY -> ActivityScreen(
+                                        state, profile, viewModel,
+                                        openProfile = { page = Page.PROFILE },
+                                        openTrips = {
+                                            trip = it
+                                            page = Page.TRIPS
+                                        },
+                                        openBand = { page = Page.BAND },
+                                    )
                                     Tab.INSIGHTS -> InsightsScreen(
                                         state, profile, notes, viewModel,
                                         InsightsPlace(insight, measure, span),
