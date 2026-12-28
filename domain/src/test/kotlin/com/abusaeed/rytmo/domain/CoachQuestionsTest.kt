@@ -147,6 +147,6 @@ class CoachQuestionsTest {
         CoachQuestion.entries.forEach {
             assertEquals(it.name, it.actions.size, CoachWords.of(it).answers.size)
         }
-        assertEquals(36, CoachQuestion.entries.map { it.number }.toSet().size)
+        assertEquals(CoachQuestion.entries.size, CoachQuestion.entries.map { it.number }.toSet().size)
     }
 }

@@ -39,7 +39,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** The parts of Settings. [MENU] is the short list that opens the others. */
-enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY, RAMADAN }
+enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY, RAMADAN, SENSOR }
 
 @Composable
 private fun partName(part: SettingsPart) = when (part) {
@@ -51,6 +51,7 @@ private fun partName(part: SettingsPart) = when (part) {
     SettingsPart.QUESTIONS -> tr("Coach questions", "কোচের প্রশ্ন")
     SettingsPart.WEATHER -> tr("Weather", "আবহাওয়া")
     SettingsPart.RAMADAN -> tr("Ramadan mode", "রমজান মোড")
+    SettingsPart.SENSOR -> tr("Other heart rate sensor", "অন্য হার্ট রেট সেন্সর")
     SettingsPart.BACKUP -> tr("Backup", "Backup")
     SettingsPart.PRIVACY -> tr("Privacy and data", "গোপনীয়তা ও ডেটা")
 }
@@ -78,13 +79,14 @@ fun SettingsScreen(
 
     when (part) {
         SettingsPart.MENU -> Menu(profile, privacy, viewModel, onProfile, onPart)
-        SettingsPart.DATA -> HealthData(onBand, onHealthConnect, onDataCheck)
+        SettingsPart.DATA -> HealthData(onBand, onHealthConnect, onDataCheck) { onPart(SettingsPart.SENSOR) }
         SettingsPart.LOOK -> LookChoices(viewModel, onToggleLanguage, onAppearanceChanged)
         SettingsPart.UNITS -> UnitChoices(viewModel)
         SettingsPart.AUTOMATIC -> AutomaticSection(onChooseBand = onBand)
         SettingsPart.QUESTIONS -> QuestionChoices(viewModel)
         SettingsPart.WEATHER -> WeatherChoices(viewModel)
         SettingsPart.RAMADAN -> RamadanChoices(viewModel)
+        SettingsPart.SENSOR -> SensorScreen()
         SettingsPart.BACKUP -> BackupSection(privacy, viewModel)
         SettingsPart.PRIVACY -> PrivacySection(privacy, viewModel)
     }
@@ -240,7 +242,7 @@ private fun weatherSummary(weather: WeatherState): String =
     }
 
 @Composable
-private fun HealthData(onBand: () -> Unit, onHealthConnect: () -> Unit, onDataCheck: () -> Unit) {
+private fun HealthData(onBand: () -> Unit, onHealthConnect: () -> Unit, onDataCheck: () -> Unit, onSensor: () -> Unit) {
     Column(Modifier.fillMaxWidth().card()) {
         SettingRow(
             tr("BioKoop band (direct)", "BioKoop ব্যান্ড (সরাসরি)"),
@@ -256,6 +258,11 @@ private fun HealthData(onBand: () -> Unit, onHealthConnect: () -> Unit, onDataCh
         SettingRow(
             tr("Data check", "ডেটা যাচাই"), sub = tr("See what arrives from each app", "কোন অ্যাপ থেকে কী আসছে"),
             onClick = onDataCheck, icon = Glyph.SEARCH, tint = Palette.Hrv,
+        )
+        Divide()
+        SettingRow(
+            partName(SettingsPart.SENSOR), sub = tr("Live readings from a chest strap or another band", "চেস্ট স্ট্র্যাপ বা অন্য ব্যান্ডের লাইভ রিডিং"),
+            onClick = onSensor, icon = Glyph.HEART, tint = Palette.Heart,
         )
     }
 }

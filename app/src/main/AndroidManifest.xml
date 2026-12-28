@@ -41,6 +41,11 @@
 
     <!-- Only if the person asks to see their events beside the stress map. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Screen time. Off until the person turns it on in Android's own settings. Only the screen
+         coming on and going off is read, and it stays on the phone. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Finding a heart rate sensor of another maker. Asked for only on that screen. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />

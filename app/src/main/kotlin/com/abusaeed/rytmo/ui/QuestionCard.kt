@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.domain.ScreenDay
+import com.abusaeed.rytmo.data.ScreenUse
 import com.abusaeed.rytmo.domain.FastTimes
 import android.Manifest
 import android.os.Build
@@ -62,6 +64,7 @@ fun topicName(topic: CoachTopic): String = when (topic) {
     CoachTopic.BAND -> tr("Wearing the band", "ব্যান্ড পরা")
     CoachTopic.HABITS -> tr("Habits and follow-up", "অভ্যাস ও খোঁজ নেওয়া")
     CoachTopic.GOAL -> tr("What you want to improve", "কী ভালো করতে চান")
+    CoachTopic.SCREEN -> tr("Screen time", "স্ক্রিন টাইম")
 }
 
 /** Walks, runs and bicycle rides of the last seven days; null while trips are not being recorded. */
@@ -83,6 +86,7 @@ private fun coachData(
     now: Instant,
     zone: ZoneId,
     fast: FastTimes?,
+    screen: List<ScreenDay>,
 ): CoachData {
     fun logged(type: String) = notes.logs.filter { it.type == type }.sortedBy { it.time }
         .map { Instant.ofEpochMilli(it.time).atZone(zone).toLocalDate() to it.value }
@@ -100,6 +104,7 @@ private fun coachData(
         // In Ramadan the day's water is not a calendar day's, and Today's card looks after it.
         logsWater = fast == null && water.any { it.first >= today.minusDays(7) },
         fasting = fast?.fasting(minute) == true,
+        screen = screen,
         stress = stress,
         heart = state.recent.heartRate.filter { it.source == Biokoop.SOURCE },
         bandSteps = state.recent.bandSteps,
@@ -136,18 +141,20 @@ fun QuestionCard(
     val stress by produceState<List<Sample>?>(null, state.syncedAt, state.recent) {
         value = viewModel.stressSince(today.minusDays(2))
     }
+    val screen by produceState<List<ScreenDay>?>(null, today) { value = ScreenUse.days(context) }
     val parts = done.split('|').takeIf { it.size == 3 && it[0] == today.toString() }
     val answered = parts?.let { p -> CoachQuestion.entries.firstOrNull { it.name == p[1] } }
 
     val minute = LocalTime.now().let { it.hour * 60 + it.minute }
     val fast = LocalPrefs.current.fast
     // Not before the day's readings are in, or a missing night would be asked about too early.
-    val picked = remember(state, profile, notes, memory, stress, trips, weather, today, minute, fast) {
+    val picked = remember(state, profile, notes, memory, stress, trips, weather, today, minute, fast, screen) {
         val samples = stress
-        if (samples == null || state.syncing) {
+        val used = screen
+        if (samples == null || used == null || state.syncing) {
             null
         } else {
-            val data = coachData(state, profile, notes, samples, trips, weather.now?.forecast?.feels, today, minute, now, zone, fast)
+            val data = coachData(state, profile, notes, samples, trips, weather.now?.forecast?.feels, today, minute, now, zone, fast, used)
             CoachQuestions.next(data, memory, now)
         }
     }

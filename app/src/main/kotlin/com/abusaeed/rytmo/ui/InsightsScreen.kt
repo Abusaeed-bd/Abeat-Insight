@@ -126,11 +126,13 @@ fun InsightsScreen(
             Rise(2) { Effects(Habits.effects(notes.journal, state.days), notes) }
             Rise(3) { Water(notes, viewModel) }
             Rise(4) { QuickLog(notes, viewModel, profile.age) }
+            Rise(4) { ScreenTimeCard() }
             if (profile.trackCycle) Rise(5) { CyclePanel(notes, viewModel) }
         }
         else -> {
-            Title(tr("Doctor report", "ডাক্তারের রিপোর্ট"))
+            Title(tr("Reports", "রিপোর্ট"))
             Rise(0) { ReportCard(state.days, profile) }
+            Rise(1) { FamilyShareCard(state.days, profile) }
         }
     }
 }

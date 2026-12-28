@@ -129,6 +129,22 @@ object CoachWords {
                 Answer(Words("Not sure", "জানি না"), Words("Let's watch it for 7 days and look for a pattern.", "৭ দিন খেয়াল রাখি, তাহলে ধরন বের হবে।")),
             ),
         )
+        CoachQuestion.SCREEN_AT_NIGHT -> Wording(
+            Words("You used your phone for a long time late last night. What for?", "কাল গভীর রাতে অনেকক্ষণ ফোন চালিয়েছেন। কী করছিলেন?"),
+            listOf(
+                Answer(Words("Scrolling or videos", "ভিডিও বা স্ক্রল"), Words("Late screens can push sleep back and leave you tired. Tonight, charge the phone away from the bed and stop 30 minutes before sleep.", "রাতে স্ক্রিন ঘুম পিছিয়ে দিতে পারে, পরদিন ক্লান্ত লাগে। আজ ফোনটা বিছানা থেকে দূরে চার্জে দিন, ঘুমের ৩০ মিনিট আগে রেখে দিন।")),
+                Answer(Words("Work or a call", "কাজ বা ফোনে কথা"), Words("Sometimes it can't be helped. Lower the brightness, and give sleep a little more room tonight.", "কখনো উপায় থাকে না। উজ্জ্বলতা কমিয়ে রাখুন, আর আজ ঘুমের জন্য একটু বেশি সময় রাখুন।")),
+                Answer(Words("Don't ask this", "এটা আর জিজ্ঞেস করবেন না"), Words("Okay, I won't ask this again.", "ঠিক আছে, এটা আর জিজ্ঞেস করব না।")),
+            ),
+        )
+        CoachQuestion.SCREEN_A_LOT -> Wording(
+            Words("Yesterday your screen was on for over 6 hours. It can tire the eyes and neck and cut into sleep and walking. Want to cut down?", "কাল ৬ ঘণ্টার বেশি স্ক্রিন চলেছে। এতে চোখ ও ঘাড়ে চাপ পড়তে পারে, ঘুম আর হাঁটাচলাও কমে। কমাতে চান?"),
+            listOf(
+                Answer(Words("Yes, how?", "হ্যাঁ, কীভাবে?"), Words("Try one today: turn off notifications you don't need, keep the phone away at meals, or walk 10 minutes instead of scrolling.", "আজ যে কোনো একটা করুন: অপ্রয়োজনীয় notification বন্ধ করুন, খাওয়ার সময় ফোন দূরে রাখুন, বা স্ক্রল না করে ১০ মিনিট হাঁটুন।")),
+                Answer(Words("It was for work", "কাজের জন্য"), Words("Every 20 minutes, look at something far away for 20 seconds, and stand up now and then.", "প্রতি ২০ মিনিটে ২০ সেকেন্ড দূরের কিছুর দিকে তাকান, মাঝে মাঝে উঠে দাঁড়ান।")),
+                Answer(Words("Don't ask this", "এটা আর জিজ্ঞেস করবেন না"), Words("Okay, I won't ask this again.", "ঠিক আছে, এটা আর জিজ্ঞেস করব না।")),
+            ),
+        )
         CoachQuestion.BAD_NIGHT -> Wording(
             Words("You didn't sleep well last night. Did you eat late or heavy?", "কাল রাতে ঘুম ভালো হয়নি। দেরি করে বা ভারী খেয়েছিলেন?"),
             listOf(

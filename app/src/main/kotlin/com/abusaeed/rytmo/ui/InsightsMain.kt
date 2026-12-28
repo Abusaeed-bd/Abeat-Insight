@@ -75,7 +75,7 @@ fun InsightsMain(
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Door(tr("Months and years", "মাস ও বছর"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REVIEW)) }
-        Door(tr("Doctor report", "ডাক্তারের রিপোর্ট"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REPORT)) }
+        Door(tr("Reports and sharing", "রিপোর্ট ও শেয়ার"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REPORT)) }
     }
 }
 

@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** What a question is about. A person can switch off any of these. */
-enum class CoachTopic { SLEEP, MOOD, BODY, STRESS, ACTIVITY, HEAT_WATER, WEIGHT, BAND, HABITS, GOAL }
+enum class CoachTopic { SLEEP, MOOD, BODY, STRESS, ACTIVITY, HEAT_WATER, WEIGHT, BAND, HABITS, GOAL, SCREEN }
 
 /** What tapping an answer does, beyond showing the reply. */
 enum class ReplyAction {
@@ -66,6 +66,8 @@ data class CoachData(
     val feelsLike: Double? = null,
     /** True during a Ramadan fast, when nothing that asks to eat or drink should be said. */
     val fasting: Boolean = false,
+    /** Screen use by day, empty unless the person has let the app see it. */
+    val screen: List<ScreenDay> = emptyList(),
 )
 
 /** What has happened to one question so far. Days are epoch days. */
@@ -190,6 +192,8 @@ enum class CoachQuestion(
     BUSY_AFTERNOONS(18, CoachTopic.STRESS, AskTime.EVENING, listOf(ReplyAction.TRIED, ReplyAction.TRIED, ReplyAction.NONE)),
     FEELING_HOT(28, CoachTopic.HEAT_WATER, AskTime(5, 14), listOf(ReplyAction.NONE, ReplyAction.NONE)),
     BROKEN_SLEEP(5, CoachTopic.SLEEP, AskTime.MORNING, listOf(ReplyAction.TRIED, ReplyAction.TRIED, ReplyAction.NONE)),
+    SCREEN_AT_NIGHT(45, CoachTopic.SCREEN, AskTime.MORNING, listOf(ReplyAction.TRIED, ReplyAction.NONE, ReplyAction.STOP)),
+    SCREEN_A_LOT(44, CoachTopic.SCREEN, AskTime.DAY, listOf(ReplyAction.TRIED, ReplyAction.NONE, ReplyAction.STOP)),
     BAD_NIGHT(9, CoachTopic.SLEEP, AskTime.MORNING, listOf(ReplyAction.TRIED, ReplyAction.NONE)),
     LONG_NAP(12, CoachTopic.SLEEP, AskTime.DAY, listOf(ReplyAction.TRIED, ReplyAction.NONE)),
     LATE_LAST_NIGHT(8, CoachTopic.SLEEP, AskTime.MORNING, listOf(ReplyAction.TRIED, ReplyAction.NONE)),
@@ -229,6 +233,10 @@ object CoachQuestions {
     /** A sign of illness from heat is still asked about while fasting; these two are not. */
     private val ASKS_TO_DRINK = setOf(CoachQuestion.LITTLE_WATER, CoachQuestion.FEELING_HOT)
     private const val TIRED = 2
+    private const val LATE_SCREEN = 45
+    private const val MUCH_SCREEN = 6 * 60
+
+    private fun screenYesterday(data: CoachData) = data.screen.firstOrNull { it.date == data.today.minusDays(1) }
 
     /** The one to show now: first whatever is already open today, then the next that is due. */
     fun next(data: CoachData, memory: CoachMemory, now: Instant): CoachQuestion? {
@@ -366,6 +374,8 @@ object CoachQuestions {
                     beats.any { it.time.isBefore(end.minusSeconds(100 * 60)) } &&
                     recent(data.bandSteps, 120).sumOf { it.value } < 100
             }
+            CoachQuestion.SCREEN_AT_NIGHT -> screenYesterday(data)?.let { it.lateMinutes >= LATE_SCREEN } == true
+            CoachQuestion.SCREEN_A_LOT -> screenYesterday(data)?.let { it.minutes >= MUCH_SCREEN } == true
             CoachQuestion.LITTLE_WATER -> data.logsWater && data.waterToday < 1000
             CoachQuestion.NO_NIGHT_DATA -> day(0)?.asleepMin == null && day(1)?.asleepMin == null &&
                 (2L..14L).any { day(it)?.asleepMin != null }

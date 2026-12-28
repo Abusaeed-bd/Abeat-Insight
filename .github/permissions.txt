@@ -5,9 +5,11 @@ android.permission.ACCESS_NETWORK_STATE
 android.permission.ACTIVITY_RECOGNITION
 android.permission.BLUETOOTH
 android.permission.BLUETOOTH_CONNECT
+android.permission.BLUETOOTH_SCAN
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_LOCATION
 android.permission.INTERNET
+android.permission.PACKAGE_USAGE_STATS
 android.permission.POST_NOTIFICATIONS
 android.permission.READ_CALENDAR
 android.permission.RECEIVE_BOOT_COMPLETED
