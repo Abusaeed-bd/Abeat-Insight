@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.data.Settings
+import androidx.compose.runtime.remember
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -98,6 +100,14 @@ private fun Screens(
     var span by rememberSaveable { mutableStateOf(30) }
     var question by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
+    var introSeen by remember { mutableStateOf(Settings(context).introSeen) }
+    if (!introSeen) {
+        IntroScreen(onToggleLanguage) {
+            Settings(context).introSeen = true
+            introSeen = true
+        }
+        return
+    }
     val day = shownDay(state.days)
     val permissions = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
@@ -160,7 +170,7 @@ private fun Screens(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (page == Page.TABS && tab == Tab.TODAY) {
-                        Greeting(profile.name) { openSettings() }
+                        TodayHeader(profile.name, viewModel.weather, state.phase == Phase.READY) { openSettings() }
                     } else if (page == Page.TABS) {
                         // The pages inside Insights have their own heading.
                         if (tab != Tab.INSIGHTS || insight == InsightsView.MAIN) ScreenHeader(tab, profile.name) { openSettings() }
@@ -214,7 +224,7 @@ private fun Screens(
                             }
                             Phase.READY -> {
                                 if (state.syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                else state.syncedAt?.let { Muted(tr("Updated ${clock(it)}", "আপডেট ${clock(it)}")) }
+                                else state.syncedAt?.takeIf { it.isBefore(java.time.Instant.now().minusSeconds(3600)) }?.let { Muted(tr("Updated ${clock(it)}", "আপডেট ${clock(it)}")) }
                                 if (state.failed) Panel { Text(tr("Could not read the data. Showing what is saved.", "ডেটা পড়া যায়নি। জমানো ডেটা দেখাচ্ছে।"), color = Palette.Warn) }
                                 if (state.partialPermission) {
                                     Panel {

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -18,7 +17,6 @@ import com.abusaeed.rytmo.domain.Resilience
 import com.abusaeed.rytmo.domain.ResilienceResult
 import com.abusaeed.rytmo.domain.ResilienceScore
 import com.abusaeed.rytmo.domain.SleepPlan
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
@@ -44,53 +42,37 @@ fun SleepParts(plan: SleepPlan) {
     part(tr("Tonight", "আজ রাতে"), hm(plan.total), Palette.Sleep)
 }
 
+/** The week's load against its goal; today's own load and goal are at the top of the page. */
 @Composable
-fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
+fun LoadWeekCard(state: HomeState, profile: Profile) {
     val today = LocalDay.current
     val target = LoadTarget.daily(today, state.days, profile.sleepNeedMin)
-    TintCard(Palette.MoveDeep) {
-        CardHead(tr("Load goal", "লোডের লক্ষ্য"), Glyph.LOAD, Palette.MoveDeep) {
-            target?.let { Pill("${decimal(it.low)} – ${decimal(it.high)}", Palette.MoveDeep) }
-        }
+    val from = today.with(TemporalAdjusters.previousOrSame(LocalPrefs.current.weekStart))
+    val week = state.days.filter { !it.date.isBefore(from) && !it.date.isAfter(today) }.mapNotNull { it.load }
+    val average = if (week.isEmpty()) null else decimal(week.average())
+    FoldCard("activity.load", tr("Load this week", "এই সপ্তাহের লোড"), Glyph.LOAD, Palette.MoveDeep, average, tint = null) {
         if (profile.age == 0) {
             Muted(tr("Add your date of birth to see Load.", "Load দেখতে জন্ম তারিখ দিন।"))
-            return@TintCard
+            return@FoldCard
         }
         if (target == null) {
             Muted(tr("The goal appears after ${LoadTarget.MIN_DAYS} days with Load.", "${LoadTarget.MIN_DAYS} দিনের Load হলে লক্ষ্য দেখাবে।"))
-            return@TintCard
+            return@FoldCard
         }
-        val now = load ?: 0.0
-        Muted(
-            when {
-                load == null -> tr("No heart rate readings today.", "আজ হার্ট রেটের রিডিং নেই।")
-                now < target.low -> tr("Today ${decimal(now)}. Room for more.", "আজ ${decimal(now)}। আরও করা যায়।")
-                now <= target.high -> tr("Today ${decimal(now)}. In your goal.", "আজ ${decimal(now)}। লক্ষ্যের মধ্যে আছেন।")
-                else -> tr("Today ${decimal(now)}. Above the goal, take it easy.", "আজ ${decimal(now)}। লক্ষ্য ছাড়িয়েছে, এবার একটু হালকা থাকুন।")
-            },
-        )
-        GrowBar((now / target.high).toFloat(), Palette.MoveDeep, 8.dp)
-
-        val from = today.with(TemporalAdjusters.previousOrSame(LocalPrefs.current.weekStart))
-        val week = state.days.filter { !it.date.isBefore(from) && !it.date.isAfter(today) }.mapNotNull { it.load }
         val weekly = LoadTarget.weekly(from, state.days)
         if (week.isNotEmpty() && weekly != null) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("This week, a day on average", "এই সপ্তাহ, দিনে গড়ে"), Modifier.weight(1f), fontSize = 14.sp)
-                Text(decimal(week.average()), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-            }
             Muted(
                 tr(
-                    "${week.size} ${if (week.size == 1) "day" else "days"} so far · goal ${decimal(weekly.low)} – ${decimal(weekly.high)}",
-                    "এ পর্যন্ত ${week.size} দিন · লক্ষ্য ${decimal(weekly.low)} – ${decimal(weekly.high)}",
+                    "A day on average, ${week.size} ${if (week.size == 1) "day" else "days"} so far · goal ${decimal(weekly.low)} – ${decimal(weekly.high)}",
+                    "দিনে গড়ে, এ পর্যন্ত ${week.size} দিন · লক্ষ্য ${decimal(weekly.low)} – ${decimal(weekly.high)}",
                 ),
             )
         }
         Muted(
             if (target.fromRecovery) {
-                tr("From your usual load and today's Recovery. An estimate, of ${Load.SCALE.toInt()}.", "আপনার সাধারণ লোড ও আজকের Recovery থেকে। আনুমানিক, ${Load.SCALE.toInt()}-এর মধ্যে।")
+                tr("Today’s goal comes from your usual load and Recovery. An estimate, of ${Load.SCALE.toInt()}.", "আজকের লক্ষ্য আপনার সাধারণ লোড ও Recovery থেকে। আনুমানিক, ${Load.SCALE.toInt()}-এর মধ্যে।")
             } else {
-                tr("From your usual load. Recovery will be counted once it is ready.", "আপনার সাধারণ লোড থেকে। Recovery তৈরি হলে সেটাও ধরা হবে।")
+                tr("The goal comes from your usual load. Recovery will be counted once it is ready.", "লক্ষ্য আপনার সাধারণ লোড থেকে। Recovery তৈরি হলে সেটাও ধরা হবে।")
             },
         )
     }

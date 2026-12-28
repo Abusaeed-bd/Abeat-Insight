@@ -4,7 +4,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -73,7 +72,12 @@ fun AskCard(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeVie
         }
         if (asked.isNotEmpty()) {
             Reply(asked, state.days, profile, notes, viewModel)
-            TextButton(onClick = { openCoach(asked) }) { Text(tr("Ask the AI coach this ›", "AI কোচকে জিজ্ঞেস করুন ›")) }
+        }
+        TextButton(onClick = { openCoach(asked) }) {
+            Text(
+                if (asked.isEmpty()) tr("Talk with the AI coach ›", "AI কোচের সাথে কথা বলুন ›")
+                else tr("Ask the AI coach this ›", "AI কোচকে জিজ্ঞেস করুন ›"),
+            )
         }
     }
 }

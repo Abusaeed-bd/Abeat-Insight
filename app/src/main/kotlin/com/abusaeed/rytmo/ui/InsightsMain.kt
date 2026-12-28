@@ -14,14 +14,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.Change
 import com.abusaeed.rytmo.domain.Compare
-import com.abusaeed.rytmo.domain.Feel
 import com.abusaeed.rytmo.domain.Measure
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -57,7 +52,7 @@ fun InsightsMain(
     val changes = remember(state.days, place.length, profile.sleepNeedMin) {
         Compare.windows(LocalDate.now(), state.days, place.length, profile.sleepNeedMin)
     }
-    Rise(0) { CoachNote(changes, place.length, notes, viewModel, openCoach) }
+    Rise(0) { CoachNote(changes, place.length) }
     Rise(1) { AskCard(state, profile, notes, viewModel, openCoach) }
     LengthSwitch(place.length) { move(place.copy(length = it)) }
     Rise(2) {
@@ -89,41 +84,12 @@ private fun Door(name: String, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** What stands out, in a sentence, and one tap on how the person feels. */
+/** What stands out, in a sentence. */
 @Composable
-private fun CoachNote(changes: List<Change>, length: Int, notes: Notes, viewModel: HomeViewModel, openCoach: (String) -> Unit) {
-    val said = notes.feelings()[LocalDate.now()]
-    var changing by rememberSaveable { mutableStateOf(false) }
+private fun CoachNote(changes: List<Change>, length: Int) {
     TintCard(Palette.Brand) {
-        Text(tr("Your coach", "আপনার কোচ"), color = Palette.Brand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(tr("What stands out", "যা চোখে পড়ছে"), color = Palette.Brand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text(finding(changes, length), Modifier.padding(top = 8.dp), fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
-        if (said == null || changing) {
-            Muted(tr("How do you feel today?", "আজ কেমন লাগছে?"), Modifier.padding(top = 8.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // On the same 1 to 5 scale as the question on Today.
-                listOf(4 to tr("Good", "ভালো"), 3 to tr("So-so", "মোটামুটি"), 2 to tr("Tired", "ক্লান্ত")).forEach { (rating, word) ->
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.setFeel(rating)
-                            changing = false
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(word, maxLines = 1) }
-                }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Muted(
-                    tr(
-                        "You said today: $said out of 5. It is compared with Recovery after ${Feel.REQUIRED_DAYS} days.",
-                        "আজ বলেছেন: ৫-এর মধ্যে $said। ${Feel.REQUIRED_DAYS} দিন হলে Recovery-র সাথে মিলিয়ে দেখা হবে।",
-                    ),
-                    Modifier.weight(1f),
-                )
-                TextButton(onClick = { changing = true }) { Text(tr("Change", "বদলান")) }
-            }
-        }
-        TextButton(onClick = { openCoach("") }) { Text(tr("Talk with the AI coach ›", "AI কোচের সাথে কথা বলুন ›")) }
     }
 }
 

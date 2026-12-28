@@ -1,22 +1,15 @@
 package com.abusaeed.rytmo.ui
 
 import com.abusaeed.rytmo.domain.Load
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.FilterChip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,17 +17,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +40,6 @@ import com.abusaeed.rytmo.domain.SleepAnalysis
 import com.abusaeed.rytmo.domain.Sources
 import com.abusaeed.rytmo.domain.Vital
 import com.abusaeed.rytmo.domain.VitalStatus
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -94,24 +82,12 @@ fun TodayScreen(
     var why by rememberSaveable { mutableStateOf(false) }
     val asleep = day?.asleepMin
 
-    Rise(0) { WeatherRow(viewModel.weather) }
-
     LocalPrefs.current.fast?.let { fast -> Rise(1) { RamadanCard(fast, notes, viewModel) } }
 
     Rise(1) {
         HeroCard(
             headline = headline(recovery),
-            advice = when {
-                asleep == null -> tr(
-                    "No sleep data for last night yet. Open Kstyle to sync the band.",
-                    "গত রাতের ঘুমের ডেটা এখনো নেই। ব্যান্ড sync করতে Kstyle খুলুন।",
-                )
-                profile.sleepNeedMin - asleep >= 15 -> tr(
-                    "You slept ${hm(profile.sleepNeedMin - asleep)} less than you need.",
-                    "দরকারের চেয়ে ${hm(profile.sleepNeedMin - asleep)} কম ঘুমিয়েছেন।",
-                )
-                else -> tr("You got about the sleep you need.", "দরকার মতো ঘুম হয়েছে।")
-            },
+            advice = todaysAdvice(state, profile, notes, recovery),
             fraction = p * when (recovery) {
                 is Recovery.Ready -> recovery.score / 100f
                 is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat()
@@ -128,7 +104,11 @@ fun TodayScreen(
             onWhy = { why = !why },
         )
     }
-    if (why) RecoveryExplained(recovery, state, profile)
+    val felt = notes.feelings()[LocalDate.now()] != null
+    if (why) {
+        RecoveryExplained(recovery, state, profile)
+        if (felt) FeelCard(state, profile, notes, viewModel)
+    }
 
     if (asleep == null || heart.isEmpty()) ReadNowCard(viewModel, state, openBand)
 
@@ -146,37 +126,29 @@ fun TodayScreen(
 
     Rise(2) { DriftCard(state.days) }
 
-    Rise(2) { FeelCard(state, profile, notes, viewModel) }
-
+    // One question at a time: how the person feels first, then the coach's.
     val context = LocalContext.current
-    Rise(2) {
-        QuestionCard(state, profile, notes, viewModel) { action ->
-            when (action) {
-                ReplyAction.REPORT -> openReport()
-                ReplyAction.BREATHE -> {
-                    Folds.set(context, "breathe", true)
-                    open(Tab.ACTIVITY)
+    if (!felt) {
+        Rise(2) { FeelCard(state, profile, notes, viewModel) }
+    } else {
+        Rise(2) {
+            QuestionCard(state, profile, notes, viewModel) { action ->
+                when (action) {
+                    ReplyAction.REPORT -> openReport()
+                    ReplyAction.BREATHE -> {
+                        Folds.set(context, "activity.more", true)
+                        Folds.set(context, "breathe", true)
+                        open(Tab.ACTIVITY)
+                    }
+                    ReplyAction.WEIGH -> {
+                        Folds.set(context, "measures", true)
+                        open(Tab.BODY)
+                    }
+                    ReplyAction.BAND -> openBand()
+                    else -> Unit
                 }
-                ReplyAction.WEIGH -> {
-                    Folds.set(context, "measures", true)
-                    open(Tab.BODY)
-                }
-                ReplyAction.BAND -> openBand()
-                else -> Unit
             }
         }
-    }
-
-    Rise(2) {
-        Shortcuts(
-            listOf(
-                Triple(Glyph.SLEEP, tr("Sleep", "ঘুম")) { open(Tab.SLEEP) },
-                Triple(Glyph.HEART, tr("Heart", "হার্ট")) { open(Tab.BODY) },
-                Triple(Glyph.ACTIVITY, tr("Activity", "চলাফেরা")) { open(Tab.ACTIVITY) },
-                Triple(Glyph.JOURNAL, tr("Journal", "জার্নাল")) { open(Tab.INSIGHTS) },
-                Triple(Glyph.BAND, tr("Band", "ব্যান্ড"), openBand),
-            ),
-        )
     }
 
     val energy = run {
@@ -228,101 +200,54 @@ fun TodayScreen(
             ) { IconChip(Glyph.STEPS, Palette.Brand) }
         }
     }
+    var aboutEnergy by rememberSaveable { mutableStateOf(false) }
     CardRow {
         Rise(6, Modifier.weight(1f)) {
             val bpm = latestHeart?.value?.roundToInt()
-            val beat = bpm?.let { (60_000 / it.coerceIn(30, 220)) } ?: 1000
-            MetricCard(
-                tr("Heart rate", "হার্ট রেট"), bpm?.let { up(it).toString() } ?: "—", if (bpm == null) "" else "bpm",
-                latestHeart?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") } ?: none,
-                Palette.Heart, Modifier.fillMaxWidth(),
-                onClick = { open(Tab.BODY) },
-                icon = { IconChip(Glyph.HEART, Palette.Heart, moving = bpm != null, tempo = beat) },
-                extra = {
-                    if (bpm != null) PulseLine(Palette.Heart, Modifier.fillMaxWidth().height(18.dp), 1600)
-                    else Spacer(Modifier.height(18.dp))
+            SmallCard(
+                tr("Heart rate", "হার্ট রেট"), bpm?.let { up(it).toString() } ?: "—",
+                latestHeart?.let { clock(it.time) } ?: none, Modifier.fillMaxWidth(),
+                {
+                    BodyReading.picked = BodyReading.HEART
+                    open(Tab.BODY)
                 },
-            )
+                unit = if (bpm == null) "" else "bpm",
+            ) {
+                if (bpm != null) PulseLine(Palette.Heart, Modifier.fillMaxWidth().height(24.dp), 1600)
+                else IconChip(Glyph.HEART, Palette.Heart, moving = false)
+            }
         }
         Rise(7, Modifier.weight(1f)) {
             val percent = oxygen?.roundToInt()
-            MetricCard(
-                tr("Blood oxygen", "রক্তে অক্সিজেন"), percent?.let { up(it).toString() } ?: "—", if (percent == null) "" else "%",
-                latestOxygen?.let { tr("at ${clock(it.time)}", "${clock(it.time)}-এ") }
-                    ?: if (percent != null) tr("last night", "গত রাতে") else none,
-                Palette.Oxygen, Modifier.fillMaxWidth(), fraction = percent?.let { p * it / 100f },
-                onClick = { open(Tab.BODY) },
-                icon = { IconChip(Glyph.SPO2, Palette.Oxygen) },
-            )
-        }
-    }
-    Rise(8) {
-        val now = energy?.last()?.second
-        TintCard {
-            CardHead(tr("Energy (estimate)", "এনার্জি (আনুমানিক)"), Glyph.ENERGY, Palette.Energy) {
-                BigValue(now?.let { up(it).toString() } ?: "—", size = 24)
-            }
-            Spacer(Modifier.height(8.dp))
-            GrowBar(now?.let { it / 100f } ?: 0f, Palette.Energy)
-            Muted(energy?.let { tr("Started the day at ${it.first().second}", "দিন শুরু ${it.first().second}") } ?: none)
-        }
-    }
-
-    val trips by viewModel.trips.collectAsStateWithLifecycle()
-    var asList by rememberSaveable { mutableStateOf(false) }
-    Panel {
-        Heading(tr("Your 24 hours", "আপনার ২৪ ঘণ্টা"))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !asList, onClick = { asList = false }, label = { Text(tr("Clock", "ঘড়ি")) })
-            FilterChip(selected = asList, onClick = { asList = true }, label = { Text(tr("Timeline", "টাইমলাইন")) })
-        }
-        if (asList) {
-            if (heart.isNotEmpty()) {
-                val start = date.atStartOfDay(zone).toInstant()
-                TimeChart(
-                    heart.sortedBy { it.time }.map { it.time to it.value }, start, date.plusDays(1).atStartOfDay(zone).toInstant(),
-                    listOf(60, 90, 120), Palette.Heart, tr("Heart rate through the day", "সারাদিনের হার্ট রেট"), unit = "bpm",
-                )
-            }
-            TimelineList(
-                dayEvents(
-                    date, zone, day, today, heart, Load.maxHeartRate(profile.age), Load.restingHeartRate(state.days, date),
-                    trips, notes.logs,
-                ),
-            )
-        } else {
-            DayDial(
-                hours = DayDetail.hourly(heart, zone),
-                sleep = Sources.preferredSleep(today?.sleep.orEmpty()).map { minuteOfDay(it.start) to minuteOfDay(it.end) },
-                exercise = Sources.preferred(exercise).map {
-                    minuteOfDay(it.time) to (minuteOfDay(it.time) + it.value.toInt()) % 1440
+            SmallCard(
+                tr("Oxygen", "অক্সিজেন"), percent?.let { up(it).toString() } ?: "—",
+                latestOxygen?.let { clock(it.time) } ?: if (percent != null) tr("last night", "গত রাতে") else none,
+                Modifier.fillMaxWidth(),
+                {
+                    BodyReading.picked = BodyReading.OXYGEN
+                    open(Tab.BODY)
                 },
-                now = minuteOfDay(Instant.now()),
-                centre = latestHeart?.value?.roundToInt()?.toString() ?: "—",
-                centreLabel = tr("latest bpm", "শেষ bpm"),
-                fraction = 0f,
-                color = Palette.Heart,
-                description = tr("Your day on a 24 hour clock", "২৪ ঘণ্টার ঘড়িতে আপনার দিন"),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Legend(Palette.Heart, tr("Heart rate", "হার্ট রেট"))
-                Legend(Palette.Sleep, tr("Sleep", "ঘুম"))
-                Legend(Palette.Move, tr("Exercise", "ব্যায়াম"))
-            }
+                unit = if (percent == null) "" else "%",
+            ) { GrowBar(percent?.let { it / 100f } ?: 0f, Palette.Oxygen) }
+        }
+        Rise(8, Modifier.weight(1f)) {
+            val now = energy?.last()?.second
+            SmallCard(
+                tr("Energy", "এনার্জি"), now?.let { up(it).toString() } ?: "—",
+                if (now == null) none else tr("estimate", "আনুমানিক"), Modifier.fillMaxWidth(), { aboutEnergy = !aboutEnergy },
+            ) { GrowBar(now?.let { it / 100f } ?: 0f, Palette.Energy) }
         }
     }
-
-    CoachCards(state, profile, notes, viewModel)
-
-    PaperCard {
-        Heading(tr("Last night’s body signals", "গত রাতের শরীরের সংকেত"))
-        VitalLine("HRV", "ms", HealthMonitor.check(date, state.days, 3.0) { it.hrvMs }) { open(Tab.BODY) }
-        VitalLine(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), "bpm", HealthMonitor.check(date, state.days, 2.0) { it.sleepHr }) {
-            open(Tab.BODY)
-        }
-        VitalLine("SpO₂", "%", HealthMonitor.check(date, state.days, 0.7) { it.spo2 }) { open(Tab.BODY) }
+    if (aboutEnergy) {
+        Muted(
+            energy?.let {
+                tr(
+                    "Energy is an estimate from your sleep, Recovery and heart rate. It started the day at ${it.first().second}.",
+                    "এনার্জি আপনার ঘুম, রিকভারি আর হার্ট রেট থেকে আনুমানিক। দিন শুরু হয়েছে ${it.first().second} দিয়ে।",
+                )
+            } ?: tr("Energy needs last night’s sleep with the band.", "এনার্জির জন্য গত রাতে ব্যান্ড পরে ঘুমাতে হবে।"),
+        )
     }
-
 }
 
 /** One plain line about the day, from the recovery band. */
@@ -346,13 +271,6 @@ fun recoveryWord(recovery: Recovery): Pair<String, Color> = when (recovery) {
     }
     is Recovery.Calibrating -> tr("Learning you", "শিখছি") to Palette.Warn
     is Recovery.Missing -> tr("No score", "স্কোর নেই") to Palette.Muted
-}
-
-@Composable
-fun VitalLine(name: String, unit: String, vital: Vital, onClick: () -> Unit) {
-    val value = vital.value?.let { "${it.roundToInt()} $unit" } ?: tr("Missing", "নেই")
-    val (status, color) = vitalWord(vital)
-    Line(name, value, status, color, onClick)
 }
 
 @Composable
@@ -434,12 +352,4 @@ fun Part(label: String, context: String, part: Int) {
 @Composable
 private fun CardRow(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
-}
-
-@Composable
-private fun Legend(color: Color, name: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
-        Muted(name)
-    }
 }

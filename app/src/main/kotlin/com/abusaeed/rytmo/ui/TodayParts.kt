@@ -114,36 +114,6 @@ fun HeroCard(
     }
 }
 
-/** Each shortcut's own colour, deep enough to read on a mist tile. */
-private fun tileInk(art: Art) = when (art) {
-    Glyph.SLEEP -> Color(0xFF5B45D6)
-    Glyph.HEART -> Color(0xFFD92D4C)
-    Glyph.ACTIVITY -> Color(0xFFD35F00)
-    Glyph.JOURNAL -> Color(0xFF07855A)
-    else -> Color(0xFF0277B5)
-}
-
-/** Square buttons to the places used most. */
-@Composable
-fun Shortcuts(items: List<Triple<Art, String, () -> Unit>>) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        items.forEach { (art, name, go) ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(
-                    Modifier
-                        .size(56.dp, 52.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Palette.Mist)
-                        .semantics { contentDescription = name }
-                        .clickable(role = Role.Button, onClick = go),
-                    contentAlignment = Alignment.Center,
-                ) { ArtIcon(art, tileInk(art), 30.dp) }
-                Text(name, color = Palette.Muted, fontSize = 13.sp, maxLines = 1)
-            }
-        }
-    }
-}
-
 /** A small card: a drawing, a name, a number and one line about it. */
 @Composable
 fun SmallCard(
@@ -152,6 +122,7 @@ fun SmallCard(
     sub: String,
     modifier: Modifier,
     onClick: () -> Unit,
+    unit: String = "",
     art: @Composable () -> Unit,
 ) {
     Column(
@@ -160,7 +131,10 @@ fun SmallCard(
     ) {
         Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) { art() }
         Text(title, color = Palette.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, fontFamily = NumberFont, fontSize = 24.sp, maxLines = 1)
+        Row {
+            Text(value, Modifier.alignByBaseline(), fontFamily = NumberFont, fontSize = 24.sp, maxLines = 1)
+            if (unit.isNotEmpty()) Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = 12.sp, maxLines = 1)
+        }
         Text(sub, color = Palette.Brand, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

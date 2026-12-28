@@ -91,6 +91,8 @@ fun FeelCard(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeVi
                 }
             }
         }
+        // The comparison is read with the reasons, not while answering.
+        if (said == null) return@Panel
         val agreement = Feel.agreement(ratings, state.days, profile.sleepNeedMin)
         val good = agreement.goodRecovery
         val low = agreement.lowRecovery

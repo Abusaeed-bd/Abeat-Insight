@@ -9,7 +9,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -44,12 +43,8 @@ import com.abusaeed.rytmo.domain.StageSpan
 import com.abusaeed.rytmo.domain.StageType
 import java.time.Duration
 import java.time.Instant
-import kotlin.math.atan2
-import kotlin.math.hypot
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private val LABEL get() = TextStyle(color = Palette.Muted, fontSize = 11.sp)
 
@@ -77,95 +72,6 @@ private fun DrawScope.ends(measurer: TextMeasurer, from: Instant, to: Instant, l
     drawText(measurer, clock(from), Offset(left, top), style)
     val end = measurer.measure(clock(to), style)
     drawText(end, topLeft = Offset(size.width - end.size.width, top))
-}
-
-/** A day as a 24 hour clock: heart rate by hour, sleep and exercise, one number in the middle. */
-@Composable
-fun DayDial(
-    hours: List<HourHeartRate>,
-    sleep: List<Pair<Int, Int>>,
-    exercise: List<Pair<Int, Int>>,
-    now: Int,
-    centre: String,
-    centreLabel: String,
-    fraction: Float,
-    color: Color,
-    description: String,
-) {
-    val measurer = rememberTextMeasurer()
-    var picked by remember { mutableStateOf<Int?>(null) }
-    val hour = picked
-    val reading = hour?.let { h -> hours.firstOrNull { it.hour == h } }
-    fun covers(spans: List<Pair<Int, Int>>, minute: Int) =
-        spans.any { (from, to) -> if (from <= to) minute in from..to else minute >= from || minute <= to }
-    val told = hour?.let { h ->
-        listOfNotNull(
-            hourSpan(h),
-            reading?.let { "${it.min}–${it.max} bpm" } ?: tr("no heart rate", "হার্ট রেট নেই"),
-            tr("asleep", "ঘুম").takeIf { covers(sleep, h * 60 + 30) },
-            tr("exercise", "ব্যায়াম").takeIf { covers(exercise, h * 60 + 30) },
-        ).joinToString(" · ")
-    }
-    Readout(told, Palette.Heart)
-    val touched = Modifier.scrub { at ->
-        val dx = at.x - size.width / 2f
-        val dy = at.y - size.height / 2f
-        // A touch in the middle goes back to the latest reading.
-        picked = if (hypot(dx, dy) < size.width / 320f * 50f) {
-            null
-        } else {
-            val turn = (atan2(dy, dx) / (2 * Math.PI) + 0.25 + 1.0) % 1.0
-            (turn * 24).toInt().coerceIn(0, 23)
-        }
-    }
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).then(touched).semantics { contentDescription = description }) {
-        val unit = size.width / 320f
-        val middle = Offset(size.width / 2, size.height / 2)
-        fun point(radius: Float, minute: Float): Offset {
-            val angle = minute / 1440f * 2 * Math.PI.toFloat() - Math.PI.toFloat() / 2
-            return Offset(middle.x + radius * unit * cos(angle), middle.y + radius * unit * sin(angle))
-        }
-        fun radius(bpm: Int) = 62f + (bpm.coerceIn(40, 140) - 50) / 80f * 66f
-        fun ring(r: Float, from: Int, minutes: Int, c: Color, width: Float, cap: StrokeCap = StrokeCap.Round) {
-            drawArc(
-                c, from / 1440f * 360f - 90f, minutes / 1440f * 360f, false,
-                Offset(middle.x - r * unit, middle.y - r * unit), Size(r * 2 * unit, r * 2 * unit),
-                style = Stroke(width * unit, cap = cap),
-            )
-        }
-
-        listOf(60, 90, 120).forEach {
-            drawCircle(
-                Palette.Line, radius(it) * unit, middle,
-                style = Stroke(unit, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * unit, 5 * unit))),
-            )
-            centered(measurer, it.toString(), point(radius(it), 1335f))
-        }
-        if (hour != null) ring(100f, hour * 60, 60, Palette.Ink.copy(alpha = 0.16f), 78f, StrokeCap.Butt)
-        ring(138f, 0, 1440, Palette.Elevated, 9f, StrokeCap.Butt)
-        sleep.forEach { (from, to) -> ring(138f, from, (to - from + 1440) % 1440, Palette.Sleep, 9f) }
-        exercise.forEach { (from, to) -> ring(138f, from, (to - from + 1440) % 1440, Palette.Move, 9f) }
-        hours.forEach {
-            val minute = it.hour * 60f + 30f
-            drawLine(
-                Palette.Heart.copy(alpha = 0.38f), point(radius(it.min), minute), point(radius(it.max), minute),
-                strokeWidth = 7 * unit, cap = StrokeCap.Round,
-            )
-            drawCircle(Palette.Heart, 3 * unit, point(radius(it.average), minute))
-        }
-        drawCircle(Palette.Ink, 5 * unit, point(138f, now.toFloat()))
-        listOf(0 to "00", 360 to "06", 720 to "12", 1080 to "18").forEach { (minute, text) ->
-            centered(measurer, text, point(153f, minute.toFloat()))
-        }
-        drawCircle(Palette.Line, 50 * unit, middle, style = Stroke(6 * unit))
-        if (fraction > 0f) ring(50f, 0, (fraction * 1440).roundToInt(), color, 6f)
-        centered(
-            measurer, if (hour == null) centre else reading?.average?.toString() ?: "—", Offset(middle.x, middle.y - 7 * unit),
-            TextStyle(color = Palette.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold),
-        )
-        val under = if (hour == null) centreLabel else "${shortTime(hour * 60)} – ${shortTime(hour * 60 + 60)}"
-        centered(measurer, under, Offset(middle.x, middle.y + 20 * unit), TextStyle(color = color, fontSize = 11.sp))
-    }
 }
 
 /**

@@ -1,9 +1,12 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -60,21 +63,18 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The line of weather at the top of Today. Off until switched on; a tap opens the next hours.
+ * The greeting with the weather small beside it. A tap on the weather opens the next hours; when
+ * it is off, or no place is known, the tap offers to set it up.
  */
 @Composable
-fun WeatherRow(controller: WeatherController) {
+fun TodayHeader(name: String, controller: WeatherController, showWeather: Boolean, onProfile: () -> Unit) {
     val state by controller.state.collectAsStateWithLifecycle()
     var setup by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable { mutableStateOf(false) }
     val now = state.now
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .card()
-            .animateContentSize()
-            .clickable {
+    Greeting(name, onProfile) {
+        if (showWeather) {
+            WeatherChip(state) {
                 when {
                     !state.on -> setup = true
                     // Without a position, trying again alone does not help; offer a city.
@@ -83,44 +83,47 @@ fun WeatherRow(controller: WeatherController) {
                     else -> open = !open
                 }
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val forecast = now?.forecast
-            WeatherIcon(forecast?.let { Weather.sky(it.code) } ?: Sky.PARTLY, forecast?.isDay ?: true, 38.dp)
-            if (forecast != null) Text("${forecast.temp.roundToInt()}°", fontFamily = NumberFont, fontSize = 28.sp)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        forecast != null -> skyName(Weather.sky(forecast.code))
-                        state.loading -> tr("Getting the weather…", "আবহাওয়া আনা হচ্ছে…")
-                        !state.on && state.problem == null -> tr("Show the weather here", "এখানে আবহাওয়া দেখান")
-                        else -> problemText(state.problem)
-                    },
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-                )
-                val under = when {
-                    state.problem != null && forecast != null -> problemText(state.problem)
-                    !state.on && state.problem != null -> tr("Tap to try another", "আরেকটা লিখতে চাপুন")
-                    !state.on && state.loading -> ""
-                    !state.on -> tr("Uses the internet and your rough location", "internet আর আনুমানিক অবস্থান লাগবে")
-                    forecast != null -> listOfNotNull(
-                        state.city.ifEmpty { null },
-                        forecast.from(LocalDateTime.now(), 1).firstOrNull()?.rainChance?.let { tr("Rain $it%", "বৃষ্টি $it%") },
-                        now.airIndex?.let { tr("Air: ", "বাতাস: ") + airName(Weather.air(it)) },
-                    ).joinToString(" · ")
-                    state.problem == WeatherProblem.NO_LOCATION -> tr("Tap to choose a place", "জায়গা বেছে নিতে চাপুন")
-                    else -> tr("Tap to try again", "আবার চেষ্টা করতে চাপুন")
-                }
-                Text(under, color = Palette.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            Text(if (open && now != null) "⌄" else "›", color = Palette.Muted, fontSize = 20.sp)
         }
-        if (open && now != null) WeatherDetail(state, controller) { setup = true }
     }
-
+    if (showWeather && open && now != null) {
+        Column(
+            Modifier.fillMaxWidth().card().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            WeatherDetail(state, controller) { setup = true }
+        }
+    }
     if (setup) WeatherSetup(controller) { setup = false }
+}
+
+/** The temperature, and under it whatever matters most: a problem, poor air, or the sky. */
+@Composable
+private fun WeatherChip(state: WeatherState, onClick: () -> Unit) {
+    val forecast = state.now?.forecast
+    val air = state.now?.airIndex?.let { Weather.air(it) }
+    val poorAir = air != null && air >= AirLevel.SENSITIVE
+    Column(
+        Modifier.heightIn(min = 48.dp).widthIn(max = 120.dp).clickable(role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            WeatherIcon(forecast?.let { Weather.sky(it.code) } ?: Sky.PARTLY, forecast?.isDay ?: true, 24.dp)
+            if (forecast != null) Text("${forecast.temp.roundToInt()}°", fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
+        }
+        Text(
+            when {
+                forecast == null && state.loading -> tr("Loading…", "আসছে…")
+                forecast == null && state.problem != null -> tr("No weather", "আবহাওয়া নেই")
+                forecast == null -> tr("Weather", "আবহাওয়া")
+                poorAir -> tr("Air: ", "বাতাস: ") + airName(air!!)
+                state.problem != null -> tr("Not updated", "আপডেট হয়নি")
+                else -> skyName(Weather.sky(forecast.code))
+            },
+            color = if (poorAir || state.problem != null) Palette.Warn else Palette.Muted,
+            fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -129,6 +132,19 @@ private fun WeatherDetail(state: WeatherState, controller: WeatherController, ch
     val forecast = now.forecast
     val hours = forecast.from(LocalDateTime.now(), 6)
     val uv = hours.firstOrNull()?.uv
+    Column {
+        Text(
+            listOfNotNull(skyName(Weather.sky(forecast.code)), state.city.ifEmpty { null }).joinToString(" · "),
+            fontSize = 15.sp, fontWeight = FontWeight.Bold,
+        )
+        Muted(
+            listOfNotNull(
+                hours.firstOrNull()?.rainChance?.let { tr("Rain $it%", "বৃষ্টি $it%") },
+                now.airIndex?.let { tr("Air: ", "বাতাস: ") + airName(Weather.air(it)) },
+            ).joinToString(" · "),
+        )
+        state.problem?.let { Text(problemText(it), color = Palette.Warn, fontSize = 13.sp) }
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Fact(tr("Feels like", "অনুভূত"), "${forecast.feels.roundToInt()}°")
         Fact(tr("Humidity", "আর্দ্রতা"), forecast.humidity?.let { "$it%" } ?: "—")

@@ -141,6 +141,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("hideScreen", false)
         set(value) = prefs.edit().putBoolean("hideScreen", value).apply()
 
+    /** Whether the first page's short explanation has been seen. */
+    var introSeen: Boolean
+        get() = prefs.getBoolean("introSeen", false)
+        set(value) = prefs.edit().putBoolean("introSeen", value).apply()
+
     /** The band chosen for direct reading. Empty until one is chosen. */
     var bandAddress: String
         get() = prefs.getString("bandAddress", "").orEmpty()

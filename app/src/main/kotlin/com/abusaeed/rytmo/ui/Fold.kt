@@ -1,5 +1,9 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -66,4 +70,26 @@ fun FoldCard(
         }
         if (open) content()
     }
+}
+
+/** One line that keeps several cards out of the way until they are wanted. */
+@Composable
+fun FoldGroup(key: String, title: String, inside: String, art: Art, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val open = Folds.isOpen(context, key)
+    val state = if (open) tr("open", "খোলা") else tr("closed", "বন্ধ")
+    TintCard(
+        null,
+        Modifier.clip(CardShape).clickable(role = Role.Button) { Folds.set(context, key, !open) }.semantics { stateDescription = state },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconChip(art, Palette.Brand)
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Muted(inside)
+            }
+            Text(if (open) "▲" else "▼", color = Palette.Muted, fontSize = 11.sp)
+        }
+    }
+    if (open) content()
 }

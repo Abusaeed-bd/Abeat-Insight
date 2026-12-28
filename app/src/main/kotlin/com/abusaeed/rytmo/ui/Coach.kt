@@ -1,96 +1,42 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.abusaeed.rytmo.domain.Recovery
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import com.abusaeed.rytmo.domain.Advice
 import com.abusaeed.rytmo.domain.AdviceKind
 import com.abusaeed.rytmo.domain.Coach
-import com.abusaeed.rytmo.domain.Habits
 import com.abusaeed.rytmo.domain.Metric
 import java.time.LocalDate
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The one thing worth saying under Today's headline: a safety warning if there is one, otherwise
+ * bedtime or a habit. Whether to take it easy is already in the headline, so it is not said twice.
+ */
 @Composable
-fun CoachCards(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
+fun todaysAdvice(state: HomeState, profile: Profile, notes: Notes, recovery: Recovery): String {
     val today = LocalDay.current
-    // Past midnight the bedtime for this night has gone by.
-    val late = today != LocalDate.now()
-    // Once answering starts the question stays until "Done", so several things can be ticked.
-    var answering by rememberSaveable { mutableStateOf(false) }
-    val question = Coach.question(today, state.days, notes.journal)
-
-    if (question != null || answering) {
-        val about = today.minusDays(1)
-        Panel {
-            Heading(tr("Coach asks", "কোচ জানতে চায়"))
-            Text(
-                if (question?.because == true) {
-                    tr(
-                        "Last night looked different from your usual. Did any of these happen yesterday?",
-                        "গত রাতটা আপনার স্বাভাবিকের মতো ছিল না। কাল কি এর কোনোটা হয়েছিল?",
-                    )
-                } else {
-                    tr("What did yesterday include?", "কাল কোনগুলো হয়েছিল?")
-                },
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (Habits.TAGS + Habits.NONE).forEach { tag ->
-                    FilterChip(
-                        selected = tag in notes.journal[about].orEmpty(),
-                        onClick = {
-                            answering = tag != Habits.NONE
-                            viewModel.toggleHabit(about, tag)
-                        },
-                        label = { Text(habitName(tag)) },
-                    )
-                }
+    val all = Coach.advise(today, state.days, profile.sleepNeedMin, notes.journal, notes.ratings)
+    val advice = all.firstOrNull { it.kind.safety }
+        ?: all.firstOrNull { it.kind == AdviceKind.EARLIER_BED }
+        ?: all.firstOrNull { it.kind == AdviceKind.HABIT }
+    if (advice != null) {
+        return when {
+            advice.kind != AdviceKind.EARLIER_BED -> adviceText(advice, "")
+            // Past midnight the bedtime for this night has gone by.
+            today != LocalDate.now() -> tr("It is late now. Try to get to sleep soon.", "অনেক রাত হয়ে গেছে। এখন ঘুমিয়ে পড়ার চেষ্টা করুন।")
+            else -> {
+                val bed = clock(profile.wakeAt - tonightPlan(state, profile).total)
+                tr("Try to be in bed by $bed tonight.", "আজ $bed-এর মধ্যে বিছানায় যাওয়ার চেষ্টা করুন।")
             }
-            if (answering) Button(onClick = { answering = false }) { Text(tr("Done", "হয়ে গেছে")) }
         }
     }
-
-    val advice = Coach.advise(today, state.days, profile.sleepNeedMin, notes.journal, notes.ratings)
-    if (advice.isEmpty()) return
-    val now = rememberNow()
-    val fasting = LocalPrefs.current.fast?.fasting(now.hour * 60 + now.minute) == true
-    Panel {
-        Heading(tr("Coach", "কোচ"), tr("On this phone", "ফোনের ভেতরে"))
-        advice.forEach { item ->
-            Text(
-                if (fasting && item.kind == AdviceKind.REST_DAY) {
-                    tr("Recovery is low. Keep today light and skip hard exercise.", "রিকভারি কম। আজ হালকা থাকুন, ভারী ব্যায়াম বাদ দিন।")
-                } else if (fasting && item.kind == AdviceKind.PUSH_DAY) {
-                    tr("Recovery is good. If you want harder exercise, do it after iftar.", "রিকভারি ভালো। ভারী ব্যায়াম করতে চাইলে ইফতারের পরে করুন।")
-                } else if (late && item.kind == AdviceKind.EARLIER_BED) {
-                    tr("It is late now. Try to get to sleep soon.", "অনেক রাত হয়ে গেছে। এখন ঘুমিয়ে পড়ার চেষ্টা করুন।")
-                } else {
-                    adviceText(item, clock(profile.wakeAt - tonightPlan(state, profile).total))
-                },
-            )
-            val said = notes.ratedToday[item.kind]
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (said == null) {
-                    OutlinedButton(onClick = { viewModel.rate(item.kind, true) }) { Text(tr("Useful", "কাজে লাগল")) }
-                    TextButton(onClick = { viewModel.rate(item.kind, false) }) { Text(tr("Not useful", "লাগল না")) }
-                } else {
-                    Muted(if (said) tr("Marked useful", "কাজে লেগেছে বলেছেন") else tr("Marked not useful", "কাজে লাগেনি বলেছেন"))
-                }
-            }
+    return when (recovery) {
+        is Recovery.Ready -> tr("Out of 100, from last night’s sleep and heart.", "১০০-র মধ্যে, গত রাতের ঘুম আর হার্ট থেকে।")
+        is Recovery.Calibrating -> {
+            val left = recovery.required - recovery.nights
+            tr("Your score appears after $left more nights with the band.", "আর $left রাত ব্যান্ড পরে ঘুমালে স্কোর আসবে।")
         }
-        Muted(tr("General guidance from your own numbers, not medical advice.", "আপনার নিজের সংখ্যা থেকে সাধারণ পরামর্শ, চিকিৎসা পরামর্শ নয়।"))
+        is Recovery.Missing -> tr("Open Kstyle so the band sends last night.", "Kstyle খুলুন, তাহলে ব্যান্ড গত রাতের ডেটা পাঠাবে।")
     }
 }
 

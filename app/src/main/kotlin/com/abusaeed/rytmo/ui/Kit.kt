@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -159,6 +157,14 @@ fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
                 color = Palette.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
             )
             Text(tr(tab.en, tab.bn), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 27.sp)
+            Muted(
+                when (tab) {
+                    Tab.SLEEP -> tr("How long and how well you slept", "কতক্ষণ আর কেমন ঘুম হলো")
+                    Tab.BODY -> tr("Heart and other body signals", "হার্ট আর শরীরের অন্য সংকেত")
+                    Tab.ACTIVITY -> tr("Walking, exercise and calories", "হাঁটা, ব্যায়াম আর ক্যালরি")
+                    else -> tr("What is changing over time", "সময়ের সাথে কী বদলাচ্ছে")
+                },
+            )
         }
         ProfileButton(name, onProfile)
     }

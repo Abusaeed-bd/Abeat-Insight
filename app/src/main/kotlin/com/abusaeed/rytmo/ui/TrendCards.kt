@@ -1,5 +1,10 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,24 +43,39 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Slow changes over the last week; nothing is shown when nothing has moved. */
+/**
+ * Slow changes over the last week; nothing is shown when nothing has moved. One change is a single
+ * line that opens. When several move together the advice to rest or see a doctor always shows.
+ */
 @Composable
 fun DriftCard(days: List<DaySummary>) {
     val today = LocalDay.current
     val found = remember(days, today) { Drifts.of(today, days) }
     if (found.isEmpty()) return
-    TintCard(Palette.Warn) {
-        CardHead(tr("Slowly changing", "ধীরে বদলাচ্ছে"), Glyph.INSIGHTS, Palette.Warn)
-        Muted(tr("The last 7 days against the 4 weeks before", "শেষ ৭ দিন, আগের ৪ সপ্তাহের তুলনায়"))
-        found.forEach { DriftLine(it) }
-        Text(
-            if (found.size > 1) {
-                tr("Several things moved together. Give rest and sleep some room, and see a doctor if you feel unwell.", "কয়েকটা জিনিস একসাথে বদলেছে। বিশ্রাম ও ঘুমে নজর দিন, অসুস্থ লাগলে ডাক্তার দেখান।")
-            } else {
-                tr("This is only a change in your numbers, not a sign of any illness by itself.", "এটা শুধু আপনার সংখ্যার পরিবর্তন, নিজে থেকে কোনো রোগের লক্ষণ নয়।")
-            },
-            Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 21.sp,
-        )
+    val several = found.size > 1
+    var open by rememberSaveable { mutableStateOf(false) }
+    val state = if (open) tr("open", "খোলা") else tr("closed", "বন্ধ")
+    TintCard(
+        Palette.Warn,
+        Modifier.clip(CardShape).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconChip(Glyph.INSIGHTS, Palette.Warn)
+            Column(Modifier.weight(1f)) { found.forEach { DriftLine(it) } }
+            Text(if (open) "▲" else "▼", color = Palette.Muted, fontSize = 11.sp)
+        }
+        if (several) {
+            Text(
+                tr("Several things moved together. Give rest and sleep some room, and see a doctor if you feel unwell.", "কয়েকটা জিনিস একসাথে বদলেছে। বিশ্রাম ও ঘুমে নজর দিন, অসুস্থ লাগলে ডাক্তার দেখান।"),
+                Modifier.padding(top = 8.dp), fontSize = 14.sp, lineHeight = 21.sp,
+            )
+        }
+        if (open) {
+            Muted(tr("The last 7 days against the 4 weeks before.", "শেষ ৭ দিন, আগের ৪ সপ্তাহের তুলনায়।"), Modifier.padding(top = 8.dp))
+            if (!several) {
+                Muted(tr("This is only a change in your numbers, not a sign of any illness by itself.", "এটা শুধু আপনার সংখ্যার পরিবর্তন, নিজে থেকে কোনো রোগের লক্ষণ নয়।"))
+            }
+        }
     }
 }
 
