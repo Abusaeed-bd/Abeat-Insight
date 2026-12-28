@@ -24,7 +24,7 @@ import java.time.temporal.TemporalAdjusters
 
 /** Tonight's sleep need, the same for every screen. */
 fun tonightPlan(state: HomeState, profile: Profile): SleepPlan =
-    SleepPlan.forNight(LocalDate.now(), state.days, profile.sleepNeedMin, state.recent.sleep, ZoneId.systemDefault())
+    SleepPlan.forNight(shownDay(state.days), state.days, profile.sleepNeedMin, state.recent.sleep, ZoneId.systemDefault())
 
 /** The parts of tonight's need; nothing to show on a day that changes nothing. */
 @Composable
@@ -46,7 +46,7 @@ fun SleepParts(plan: SleepPlan) {
 
 @Composable
 fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
-    val today = LocalDate.now()
+    val today = LocalDay.current
     val target = LoadTarget.daily(today, state.days, profile.sleepNeedMin)
     TintCard(Palette.MoveDeep) {
         CardHead(tr("Load goal", "লোডের লক্ষ্য"), Glyph.LOAD, Palette.MoveDeep) {
@@ -98,17 +98,15 @@ fun LoadGoalCard(state: HomeState, profile: Profile, load: Double?) {
 
 @Composable
 fun ResilienceCard(state: HomeState, profile: Profile) {
-    val result = ResilienceScore.compute(LocalDate.now(), state.days, profile.sleepNeedMin, ZoneId.systemDefault())
-    TintCard(Palette.Brand) {
-        CardHead(tr("Resilience", "সহনশক্তি"), Glyph.RESILIENCE, Palette.Brand) {
-            if (result is ResilienceResult.Ready) {
-                when (result.level) {
-                    Resilience.STRONG -> Pill(tr("Strong", "ভালো"), Palette.Good)
-                    Resilience.STEADY -> Pill(tr("Steady", "মোটামুটি"), Palette.Brand)
-                    Resilience.STRAINED -> Pill(tr("Strained", "চাপে আছে"), Palette.Warn)
-                }
-            }
+    val result = ResilienceScore.compute(LocalDay.current, state.days, profile.sleepNeedMin, ZoneId.systemDefault())
+    val level = (result as? ResilienceResult.Ready)?.level?.let {
+        when (it) {
+            Resilience.STRONG -> tr("Strong", "ভালো")
+            Resilience.STEADY -> tr("Steady", "মোটামুটি")
+            Resilience.STRAINED -> tr("Strained", "চাপে আছে")
         }
+    }
+    FoldCard("body.resilience", tr("Resilience", "সহনশক্তি"), Glyph.RESILIENCE, Palette.Brand, level) {
         when (result) {
             is ResilienceResult.Learning -> {
                 Muted(

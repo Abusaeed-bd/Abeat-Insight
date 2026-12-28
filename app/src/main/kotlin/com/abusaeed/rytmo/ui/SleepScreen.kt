@@ -49,22 +49,26 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 @Composable
-fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Unit) {
-    val date = LocalDate.now()
+fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, openBand: () -> Unit, saveProfile: (Profile) -> Unit) {
+    val date = LocalDay.current
     val zone = ZoneId.systemDefault()
     val day = state.days.on(date)
     val history = state.days.filter { it.date.isBefore(date) && !it.date.isBefore(date.minusDays(28)) }
 
     val asleep = day?.asleepMin
     if (day == null || asleep == null) {
-        Rise(0) {
-            TintCard(Palette.Sleep) {
-                Text(tr("No sleep recorded for last night. Open Kstyle to sync the band.", "গত রাতের ঘুমের ডেটা নেই। ব্যান্ড sync করতে Kstyle খুলুন।"))
-            }
-        }
+        Rise(0) { ReadNowCard(viewModel, state, openBand) }
+        Rise(1) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
     } else {
         val score = SleepAnalysis.score(day, profile.sleepNeedMin)!!
         Rise(0) { MoonCircle(asleep, profile.sleepNeedMin) }
+        val short = profile.sleepNeedMin - asleep
+        Text(
+            if (short >= 15) tr("${hm(short)} less than you need. Score ${score.score} (estimate).", "দরকারের চেয়ে ${hm(short)} কম। স্কোর ${score.score} (আনুমানিক)।")
+            else tr("About the sleep you need. Score ${score.score} (estimate).", "দরকার মতো ঘুম হয়েছে। স্কোর ${score.score} (আনুমানিক)।"),
+            Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+        )
+        Rise(1) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
 
         val stages = Sources.preferredSleep(state.today?.sleep.orEmpty()).flatMap { it.stages }
         Rise(1) {
@@ -72,14 +76,15 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                 Text(tr("Last night", "গত রাত"), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 23.sp)
                 val bed = day.bedTime
                 val wake = day.wakeTime
-                val times = if (bed != null && wake != null) "${clock(bed)} – ${clock(wake)} · " else ""
-                Text(times + tr("Score ${score.score} (estimate)", "স্কোর ${score.score} (আনুমানিক)"), color = Palette.Brand, fontSize = 14.sp)
+                if (bed != null && wake != null) Text("${clock(bed)} – ${clock(wake)}", color = Palette.Brand, fontSize = 14.sp)
                 if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
             }
         }
 
         Rise(2) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val restful = day.deepMin?.let { deep -> day.remMin?.let { deep + it } }
+            FoldCard("sleep.stages", tr("Deep and REM", "Deep ও REM"), Glyph.SLEEP, Palette.Sleep, restful?.let { hm(it) }) {
+                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Stage("Deep", Palette.Deep, day.deepMin, history.mapNotNull { it.deepMin }, Modifier.weight(1f))
                     Stage("REM", Palette.Rem, day.remMin, history.mapNotNull { it.remMin }, Modifier.weight(1f))
@@ -88,12 +93,12 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
                     Stage("Light", Palette.Sleep, day.lightMin, history.mapNotNull { it.lightMin }, Modifier.weight(1f))
                     Stage(tr("Awake", "জেগে"), Palette.Awake, day.awakeMin, history.mapNotNull { it.awakeMin }, Modifier.weight(1f))
                 }
+                }
             }
         }
 
         Rise(3) {
-            TintCard {
-                CardHead(tr("What made the score", "স্কোরের অংশ"), Glyph.SCORE, Palette.Sleep)
+            FoldCard("sleep.score", tr("What made the score", "স্কোরের অংশ"), Glyph.SCORE, Palette.Sleep, "${score.score}", tint = null) {
                 ScorePart(tr("Hours against need", "দরকারের তুলনায় সময়"), score.duration, Palette.Sleep)
                 score.restorative?.let { ScorePart("Deep + REM", it, Palette.Rem) }
                 ScorePart(tr("Unbroken sleep", "না ভাঙা ঘুম"), score.continuity, Palette.Oxygen)
@@ -138,8 +143,7 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
         val to = day.wakeTime
         if (from != null && to != null) {
             Rise(4) {
-                TintCard {
-                    CardHead(tr("While you slept", "ঘুমের সময়"), Glyph.HEART, Palette.Heart)
+                FoldCard("sleep.night", tr("While you slept", "ঘুমের সময়"), Glyph.HEART, Palette.Heart, tint = null) {
                     fun during(samples: List<Sample>) = Sources.preferred(samples)
                         .filter { !it.time.isBefore(from) && !it.time.isAfter(to) }
                         .map { it.time to it.value }
@@ -156,8 +160,6 @@ fun SleepScreen(state: HomeState, profile: Profile, saveProfile: (Profile) -> Un
             }
         }
     }
-
-    Rise(5) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
 }
 
 /** One stage tonight against your own usual range. */

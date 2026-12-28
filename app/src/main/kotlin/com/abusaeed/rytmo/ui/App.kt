@@ -98,6 +98,7 @@ private fun Screens(
     var span by rememberSaveable { mutableStateOf(30) }
     var question by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
+    val day = shownDay(state.days)
     val permissions = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { viewModel.refresh() }
@@ -129,129 +130,131 @@ private fun Screens(
     }
     BackHandler(enabled = page == Page.TABS && tab != Tab.TODAY) { tab = Tab.TODAY }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentColor = Palette.Ink,
-        bottomBar = {
-            if (page == Page.TABS) {
-                FloatingBar(tab) {
-                    // Choosing a tab always starts at its first page.
-                    insight = InsightsView.MAIN
-                    tab = it
-                }
-            }
-        },
-    ) { padding ->
-        // A new scroll position for every screen.
-        key(page, tab, trip, part, insight, measure) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    // On the tabs the page stops above the floating bar. A long screenshot then takes
-                    // only the page, not the bar again on every screenful.
-                    .padding(
-                        top = padding.calculateTopPadding(),
-                        bottom = if (page == Page.TABS) padding.calculateBottomPadding() else 0.dp,
-                    )
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (page == Page.TABS && tab == Tab.TODAY) {
-                    Greeting(profile.name) { openSettings() }
-                } else if (page == Page.TABS) {
-                    // The pages inside Insights have their own heading.
-                    if (tab != Tab.INSIGHTS || insight == InsightsView.MAIN) ScreenHeader(tab, profile.name) { openSettings() }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Palette.Brand)
-                        Spacer(Modifier.width(10.dp))
-                        Text("ABEAT INSIGHT", fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
+    CompositionLocalProvider(LocalDay provides day) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = Palette.Ink,
+            bottomBar = {
+                if (page == Page.TABS) {
+                    FloatingBar(tab) {
+                        // Choosing a tab always starts at its first page.
+                        insight = InsightsView.MAIN
+                        tab = it
                     }
                 }
+            },
+        ) { padding ->
+            // A new scroll position for every screen.
+            key(page, tab, trip, part, insight, measure) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        // On the tabs the page stops above the floating bar. A long screenshot then takes
+                        // only the page, not the bar again on every screenful.
+                        .padding(
+                            top = padding.calculateTopPadding(),
+                            bottom = if (page == Page.TABS) padding.calculateBottomPadding() else 0.dp,
+                        )
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (page == Page.TABS && tab == Tab.TODAY) {
+                        Greeting(profile.name) { openSettings() }
+                    } else if (page == Page.TABS) {
+                        // The pages inside Insights have their own heading.
+                        if (tab != Tab.INSIGHTS || insight == InsightsView.MAIN) ScreenHeader(tab, profile.name) { openSettings() }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Palette.Brand)
+                            Spacer(Modifier.width(10.dp))
+                            Text("ABEAT INSIGHT", fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
+                        }
+                    }
 
-                if (page == Page.PROFILE) {
-                    ProfileScreen(profile, notes, viewModel) { page = Page.SETTINGS }
-                } else if (page == Page.TRIPS) {
-                    TripsScreen(viewModel, trip, { trip = it }) { page = Page.TABS }
-                } else if (page == Page.BAND) {
-                    BandScreen(viewModel) { page = Page.SETTINGS }
-                } else if (page == Page.SETTINGS) {
-                    SettingsScreen(
-                        part = part,
-                        onPart = { part = it },
-                        profile = profile,
-                        privacy = privacy,
-                        viewModel = viewModel,
-                        onProfile = { page = Page.PROFILE },
-                        onDataCheck = { page = Page.CHECK },
-                        onBand = { page = Page.BAND },
-                        onHealthConnect = openHealthConnect,
-                        onToggleLanguage = onToggleLanguage,
-                        onAppearanceChanged = onAppearanceChanged,
-                        onBack = { page = Page.TABS },
-                    )
-                } else {
-                    when (state.phase) {
-                        Phase.LOADING -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Phase.UNAVAILABLE -> Panel {
-                            Text(tr("Health Connect is not available on this phone, or it needs an update.", "এই ফোনে Health Connect নেই, অথবা আপডেট দরকার।"))
-                        }
-                        Phase.NEEDS_PERMISSION -> Panel {
-                            Text(tr("Allow Health Connect", "Health Connect অনুমতি দিন"), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                            Muted(
-                                tr(
-                                    "Abeat Insight only reads your health data, and it stays on this phone.",
-                                    "Abeat Insight শুধু আপনার স্বাস্থ্য ডেটা পড়ে, আর ডেটা এই ফোনেই থাকে।",
-                                ),
-                            )
-                            Button(onClick = { permissions.launch(viewModel.requestedPermissions) }) {
-                                Text(tr("Allow access", "অনুমতি দিন"))
+                    if (page == Page.PROFILE) {
+                        ProfileScreen(profile, notes, viewModel) { page = Page.SETTINGS }
+                    } else if (page == Page.TRIPS) {
+                        TripsScreen(viewModel, trip, { trip = it }) { page = Page.TABS }
+                    } else if (page == Page.BAND) {
+                        BandScreen(viewModel) { page = Page.SETTINGS }
+                    } else if (page == Page.SETTINGS) {
+                        SettingsScreen(
+                            part = part,
+                            onPart = { part = it },
+                            profile = profile,
+                            privacy = privacy,
+                            viewModel = viewModel,
+                            onProfile = { page = Page.PROFILE },
+                            onDataCheck = { page = Page.CHECK },
+                            onBand = { page = Page.BAND },
+                            onHealthConnect = openHealthConnect,
+                            onToggleLanguage = onToggleLanguage,
+                            onAppearanceChanged = onAppearanceChanged,
+                            onBack = { page = Page.TABS },
+                        )
+                    } else {
+                        when (state.phase) {
+                            Phase.LOADING -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Phase.UNAVAILABLE -> Panel {
+                                Text(tr("Health Connect is not available on this phone, or it needs an update.", "এই ফোনে Health Connect নেই, অথবা আপডেট দরকার।"))
                             }
-                            TextButton(onClick = openHealthConnect) { Text(tr("Open Health Connect", "Health Connect খুলুন")) }
-                        }
-                        Phase.READY -> {
-                            if (state.syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            else state.syncedAt?.let { Muted(tr("Updated ${clock(it)}", "আপডেট ${clock(it)}")) }
-                            if (state.failed) Panel { Text(tr("Could not read the data. Showing what is saved.", "ডেটা পড়া যায়নি। জমানো ডেটা দেখাচ্ছে।"), color = Palette.Warn) }
-                            if (state.partialPermission) {
-                                Panel {
-                                    Muted(tr("Some data types are not allowed, so they show as missing.", "কিছু ডেটার অনুমতি নেই, তাই সেগুলো দেখাচ্ছে না।"))
-                                    TextButton(onClick = { permissions.launch(viewModel.requestedPermissions) }) {
-                                        Text(tr("Allow", "অনুমতি দিন"))
+                            Phase.NEEDS_PERMISSION -> Panel {
+                                Text(tr("Allow Health Connect", "Health Connect অনুমতি দিন"), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                                Muted(
+                                    tr(
+                                        "Abeat Insight only reads your health data, and it stays on this phone.",
+                                        "Abeat Insight শুধু আপনার স্বাস্থ্য ডেটা পড়ে, আর ডেটা এই ফোনেই থাকে।",
+                                    ),
+                                )
+                                Button(onClick = { permissions.launch(viewModel.requestedPermissions) }) {
+                                    Text(tr("Allow access", "অনুমতি দিন"))
+                                }
+                                TextButton(onClick = openHealthConnect) { Text(tr("Open Health Connect", "Health Connect খুলুন")) }
+                            }
+                            Phase.READY -> {
+                                if (state.syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                else state.syncedAt?.let { Muted(tr("Updated ${clock(it)}", "আপডেট ${clock(it)}")) }
+                                if (state.failed) Panel { Text(tr("Could not read the data. Showing what is saved.", "ডেটা পড়া যায়নি। জমানো ডেটা দেখাচ্ছে।"), color = Palette.Warn) }
+                                if (state.partialPermission) {
+                                    Panel {
+                                        Muted(tr("Some data types are not allowed, so they show as missing.", "কিছু ডেটার অনুমতি নেই, তাই সেগুলো দেখাচ্ছে না।"))
+                                        TextButton(onClick = { permissions.launch(viewModel.requestedPermissions) }) {
+                                            Text(tr("Allow", "অনুমতি দিন"))
+                                        }
+                                    }
+                                }
+                                when (tab) {
+                                    Tab.TODAY -> TodayScreen(
+                                        state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND },
+                                    ) {
+                                        insight = InsightsView.REPORT
+                                        tab = Tab.INSIGHTS
+                                    }
+                                    Tab.SLEEP -> SleepScreen(state, profile, viewModel, { page = Page.BAND }, viewModel::saveProfile)
+                                    Tab.BODY -> BodyScreen(state, profile, notes, viewModel) { page = Page.BAND }
+                                    Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel, { page = Page.PROFILE }, { page = Page.BAND }) {
+                                        trip = it
+                                        page = Page.TRIPS
+                                    }
+                                    Tab.INSIGHTS -> InsightsScreen(
+                                        state, profile, notes, viewModel,
+                                        InsightsPlace(insight, measure, span),
+                                        move = {
+                                            insight = it.view
+                                            measure = it.measure
+                                            span = it.length
+                                        },
+                                    ) {
+                                        question = it
+                                        page = Page.COACH
                                     }
                                 }
                             }
-                            when (tab) {
-                                Tab.TODAY -> TodayScreen(
-                                    state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND },
-                                ) {
-                                    insight = InsightsView.REPORT
-                                    tab = Tab.INSIGHTS
-                                }
-                                Tab.SLEEP -> SleepScreen(state, profile, viewModel::saveProfile)
-                                Tab.BODY -> BodyScreen(state, profile, notes, viewModel)
-                                Tab.ACTIVITY -> ActivityScreen(state, profile, viewModel, { page = Page.PROFILE }) {
-                                    trip = it
-                                    page = Page.TRIPS
-                                }
-                                Tab.INSIGHTS -> InsightsScreen(
-                                    state, profile, notes, viewModel,
-                                    InsightsPlace(insight, measure, span),
-                                    move = {
-                                        insight = it.view
-                                        measure = it.measure
-                                        span = it.length
-                                    },
-                                ) {
-                                    question = it
-                                    page = Page.COACH
-                                }
-                            }
                         }
                     }
+                    if (page != Page.TABS) Spacer(Modifier.height(padding.calculateBottomPadding()))
                 }
-                if (page != Page.TABS) Spacer(Modifier.height(padding.calculateBottomPadding()))
             }
         }
     }

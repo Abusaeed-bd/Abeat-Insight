@@ -13,9 +13,10 @@ import com.abusaeed.rytmo.R
 import com.abusaeed.rytmo.data.RytmoDatabase
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.toDomain
+import com.abusaeed.rytmo.domain.AppDay
 import com.abusaeed.rytmo.domain.Recovery
 import com.abusaeed.rytmo.domain.RecoveryScore
-import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -45,9 +46,9 @@ class SummaryWidget : AppWidgetProvider() {
         private suspend fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val words = Language.wrap(context)
             val settings = Settings(context)
-            val today = LocalDate.now()
             val days = if (settings.appLock) emptyList() else
                 RytmoDatabase.get(context).days().all().map { it.toDomain() }
+            val today = AppDay.of(LocalDateTime.now(), days)
             val day = days.firstOrNull { it.date == today }
             val recovery = RecoveryScore.compute(today, days, settings.sleepNeedMin)
 

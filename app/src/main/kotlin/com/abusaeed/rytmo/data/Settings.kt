@@ -165,6 +165,11 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putBoolean("morningNotice", value).apply()
 
     /** What the coach questions remember; see CoachMemory. */
+    /** Folded cards the person has opened. */
+    var openCards: Set<String>
+        get() = prefs.getStringSet("openCards", emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet("openCards", value).apply()
+
     var coachMemory: String
         get() = prefs.getString("coachMemory", "").orEmpty()
         set(value) = prefs.edit().putString("coachMemory", value).apply()

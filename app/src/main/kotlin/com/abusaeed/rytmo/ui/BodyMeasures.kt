@@ -63,10 +63,10 @@ fun MeasuresCard(profile: Profile, notes: Notes, viewModel: HomeViewModel) {
     val unit = prefs.weightUnit
     val plainUnit = if (unit == com.abusaeed.rytmo.domain.WeightUnit.KG) "kg" else "lb"
 
-    TintCard(Palette.Brand) {
-        CardHead(tr("Body measures", "শরীরের মাপ"), Glyph.BODY, Palette.Brand) {
-            latest?.let { BigValue(decimal(Units.weight(it.kg, unit)), plainUnit, size = 24) }
-        }
+    FoldCard(
+        "measures", tr("Body measures", "শরীরের মাপ"), Glyph.BODY, Palette.Brand,
+        latest?.let { "${decimal(Units.weight(it.kg, unit))} $plainUnit" },
+    ) {
 
         if (latest == null) {
             Muted(tr("Note your weight now and then to see where it is heading.", "মাঝে মাঝে ওজন লিখলে কোন দিকে যাচ্ছে দেখা যাবে।"))

@@ -155,7 +155,7 @@ fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
         IconChip(art, color)
         Column(Modifier.weight(1f)) {
             Text(
-                HEADER_DAY.format(LocalDate.now()).uppercase(Locale.ENGLISH),
+                HEADER_DAY.format(LocalDay.current).uppercase(Locale.ENGLISH),
                 color = Palette.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
             )
             Text(tr(tab.en, tab.bn), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 27.sp)

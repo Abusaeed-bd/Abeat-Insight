@@ -131,7 +131,7 @@ fun inputName(input: Input): String = when (input) {
 /** Why today's Recovery is what it is, under the three bars. */
 @Composable
 fun RecoveryReasons(state: HomeState, profile: Profile, ready: Recovery.Ready) {
-    val date = LocalDate.now()
+    val date = LocalDay.current
     val why = Why.recovery(date, state.days, profile.sleepNeedMin) ?: return
     val most = why.points.first { it.input == why.biggest }
 

@@ -19,8 +19,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 39
-        versionName = "0.26.1"
+        versionCode = 40
+        versionName = "0.27.0"
         // Phones only; leaving out the emulator builds of the AI library keeps the app smaller.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

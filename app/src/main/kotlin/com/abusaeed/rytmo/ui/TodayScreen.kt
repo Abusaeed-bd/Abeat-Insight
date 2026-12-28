@@ -1,5 +1,8 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.domain.Load
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.FilterChip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.LoadTarget
@@ -64,7 +68,7 @@ fun TodayScreen(
     openBand: () -> Unit,
     openReport: () -> Unit,
 ) {
-    val date = LocalDate.now()
+    val date = LocalDay.current
     val zone = ZoneId.systemDefault()
     val day = state.days.on(date)
     val today = state.today
@@ -124,6 +128,8 @@ fun TodayScreen(
     }
     if (why) RecoveryExplained(recovery, state, profile)
 
+    if (asleep == null || heart.isEmpty()) ReadNowCard(viewModel, state, openBand)
+
     if (privacy.backupTooBig) {
         Panel {
             Heading(tr("Backup is not being taken", "Backup হচ্ছে না"))
@@ -138,12 +144,19 @@ fun TodayScreen(
 
     Rise(2) { FeelCard(state, profile, notes, viewModel) }
 
+    val context = LocalContext.current
     Rise(2) {
         QuestionCard(state, profile, notes, viewModel) { action ->
             when (action) {
                 ReplyAction.REPORT -> openReport()
-                ReplyAction.BREATHE -> open(Tab.ACTIVITY)
-                ReplyAction.WEIGH -> open(Tab.BODY)
+                ReplyAction.BREATHE -> {
+                    Folds.set(context, "breathe", true)
+                    open(Tab.ACTIVITY)
+                }
+                ReplyAction.WEIGH -> {
+                    Folds.set(context, "measures", true)
+                    open(Tab.BODY)
+                }
                 ReplyAction.BAND -> openBand()
                 else -> Unit
             }
@@ -251,25 +264,47 @@ fun TodayScreen(
         }
     }
 
+    val trips by viewModel.trips.collectAsStateWithLifecycle()
+    var asList by rememberSaveable { mutableStateOf(false) }
     Panel {
         Heading(tr("Your 24 hours", "আপনার ২৪ ঘণ্টা"))
-        DayDial(
-            hours = DayDetail.hourly(heart, zone),
-            sleep = Sources.preferredSleep(today?.sleep.orEmpty()).map { minuteOfDay(it.start) to minuteOfDay(it.end) },
-            exercise = Sources.preferred(exercise).map {
-                minuteOfDay(it.time) to (minuteOfDay(it.time) + it.value.toInt()) % 1440
-            },
-            now = minuteOfDay(Instant.now()),
-            centre = latestHeart?.value?.roundToInt()?.toString() ?: "—",
-            centreLabel = tr("latest bpm", "শেষ bpm"),
-            fraction = 0f,
-            color = Palette.Heart,
-            description = tr("Your day on a 24 hour clock", "২৪ ঘণ্টার ঘড়িতে আপনার দিন"),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(Palette.Heart, tr("Heart rate", "হার্ট রেট"))
-            Legend(Palette.Sleep, tr("Sleep", "ঘুম"))
-            Legend(Palette.Move, tr("Exercise", "ব্যায়াম"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !asList, onClick = { asList = false }, label = { Text(tr("Clock", "ঘড়ি")) })
+            FilterChip(selected = asList, onClick = { asList = true }, label = { Text(tr("Timeline", "টাইমলাইন")) })
+        }
+        if (asList) {
+            if (heart.isNotEmpty()) {
+                val start = date.atStartOfDay(zone).toInstant()
+                TimeChart(
+                    heart.sortedBy { it.time }.map { it.time to it.value }, start, date.plusDays(1).atStartOfDay(zone).toInstant(),
+                    listOf(60, 90, 120), Palette.Heart, tr("Heart rate through the day", "সারাদিনের হার্ট রেট"), unit = "bpm",
+                )
+            }
+            TimelineList(
+                dayEvents(
+                    date, zone, day, today, heart, Load.maxHeartRate(profile.age), Load.restingHeartRate(state.days, date),
+                    trips, notes.logs,
+                ),
+            )
+        } else {
+            DayDial(
+                hours = DayDetail.hourly(heart, zone),
+                sleep = Sources.preferredSleep(today?.sleep.orEmpty()).map { minuteOfDay(it.start) to minuteOfDay(it.end) },
+                exercise = Sources.preferred(exercise).map {
+                    minuteOfDay(it.time) to (minuteOfDay(it.time) + it.value.toInt()) % 1440
+                },
+                now = minuteOfDay(Instant.now()),
+                centre = latestHeart?.value?.roundToInt()?.toString() ?: "—",
+                centreLabel = tr("latest bpm", "শেষ bpm"),
+                fraction = 0f,
+                color = Palette.Heart,
+                description = tr("Your day on a 24 hour clock", "২৪ ঘণ্টার ঘড়িতে আপনার দিন"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Legend(Palette.Heart, tr("Heart rate", "হার্ট রেট"))
+                Legend(Palette.Sleep, tr("Sleep", "ঘুম"))
+                Legend(Palette.Move, tr("Exercise", "ব্যায়াম"))
+            }
         }
     }
 

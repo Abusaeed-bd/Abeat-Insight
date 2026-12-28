@@ -1,5 +1,7 @@
 package com.abusaeed.rytmo.data
 
+import java.time.LocalDateTime
+import com.abusaeed.rytmo.domain.AppDay
 import kotlin.math.roundToInt
 import com.abusaeed.rytmo.domain.Sources
 import com.abusaeed.rytmo.domain.Biokoop
@@ -66,7 +68,9 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
         dao.insert(days.map { it.toEntity() })
         saveReadings(read, zone, first)
 
-        SyncResult(stored(), health.day(granted, today, zone).withBand(band, zone))
+        val all = stored()
+        val shown = AppDay.of(LocalDateTime.now(zone), all)
+        SyncResult(all, health.day(granted, shown, zone).withBand(band, zone))
     }
 
     private suspend fun saveReadings(

@@ -40,13 +40,14 @@ fun ActivityScreen(
     viewModel: HomeViewModel,
     openProfile: () -> Unit,
     openTrips: (Long) -> Unit,
+    openBand: () -> Unit,
 ) {
     val band = viewModel.band
     val zone = ZoneId.systemDefault()
     fun readings(type: DataType) = state.today?.readings?.get(type).orEmpty()
     val heart = Sources.preferred(readings(DataType.HEART_RATE))
     val max = Load.maxHeartRate(profile.age)
-    val rest = Load.restingHeartRate(state.days, LocalDate.now())
+    val rest = Load.restingHeartRate(state.days, LocalDay.current)
     val load = if (max != null && rest != null) Load.compute(heart, max, rest) else null
     val prefs = LocalPrefs.current
 
@@ -81,8 +82,18 @@ fun ActivityScreen(
                     Muted(tr("load, of 21 (estimate)", "লোড, ২১-এর মধ্যে (আনুমানিক)"))
                 }
             }
+            if (steps != null) {
+                val left = goal - steps
+                Text(
+                    if (left <= 0) tr("Step goal reached.", "পদক্ষেপের লক্ষ্য পূরণ হয়েছে।")
+                    else tr("${number(left.toLong())} steps to your goal.", "লক্ষ্যে পৌঁছাতে আর ${number(left.toLong())} পদক্ষেপ।"),
+                    Modifier.padding(top = 10.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
+
+    if (steps == null || heart.isEmpty()) ReadNowCard(viewModel, state, openBand)
 
     Rise(1) { LoadGoalCard(state, profile, load?.load) }
 
@@ -112,8 +123,8 @@ fun ActivityScreen(
     }
 
     Rise(3) {
-        TintCard {
-            CardHead(tr("Heart rate zones", "হার্ট রেট জোন"), Glyph.ZONES, Palette.Move)
+        val inZones = load?.zoneMinutes?.sum()?.let { hm(it) }
+        FoldCard("activity.zones", tr("Heart rate zones", "হার্ট রেট জোন"), Glyph.ZONES, Palette.Move, inZones, tint = null) {
             if (max == null) {
                 Muted(tr("Heart rate zones depend on your age.", "হার্ট রেট জোন বয়সের ওপর নির্ভর করে।"))
                 Button(onClick = openProfile) { Text(tr("Add your date of birth", "জন্ম তারিখ দিন")) }
@@ -148,8 +159,8 @@ fun ActivityScreen(
     if (max != null && rest != null) {
         val periods = Load.activePeriods(heart, max, rest)
         Rise(4) {
-            TintCard {
-                CardHead(tr("Raised heart rate", "হার্ট রেট বেশি ছিল"), Glyph.HEART, Palette.Heart)
+            val times = if (periods.isEmpty()) null else tr("${periods.size}×", "${periods.size} বার")
+            FoldCard("activity.raised", tr("Raised heart rate", "হার্ট রেট বেশি ছিল"), Glyph.HEART, Palette.Heart, times, tint = null) {
                 if (periods.isEmpty()) Muted(tr("No stretch of 10 minutes or more today.", "আজ ১০ মিনিট বা বেশি এমন সময় নেই।"))
                 periods.forEach {
                     Line(
@@ -164,8 +175,7 @@ fun ActivityScreen(
     }
 
     Rise(5) {
-        TintCard {
-            CardHead(tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"), Glyph.STEPS, Palette.Move)
+        FoldCard("activity.hours", tr("Steps by hour", "ঘণ্টাভিত্তিক পদক্ষেপ"), Glyph.STEPS, Palette.Move, tint = null) {
             if (source == null) {
                 Muted(tr("No data", "ডেটা নেই"))
             } else {

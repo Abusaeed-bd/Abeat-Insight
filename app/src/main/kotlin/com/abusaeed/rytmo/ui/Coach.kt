@@ -25,7 +25,9 @@ import java.time.LocalDate
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CoachCards(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel) {
-    val today = LocalDate.now()
+    val today = LocalDay.current
+    // Past midnight the bedtime for this night has gone by.
+    val late = today != LocalDate.now()
     // Once answering starts the question stays until "Done", so several things can be ticked.
     var answering by rememberSaveable { mutableStateOf(false) }
     val question = Coach.question(today, state.days, notes.journal)
@@ -65,7 +67,13 @@ fun CoachCards(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
     Panel {
         Heading(tr("Coach", "কোচ"), tr("On this phone", "ফোনের ভেতরে"))
         advice.forEach { item ->
-            Text(adviceText(item, clock(profile.wakeAt - tonightPlan(state, profile).total)))
+            Text(
+                if (late && item.kind == AdviceKind.EARLIER_BED) {
+                    tr("It is late now. Try to get to sleep soon.", "অনেক রাত হয়ে গেছে। এখন ঘুমিয়ে পড়ার চেষ্টা করুন।")
+                } else {
+                    adviceText(item, clock(profile.wakeAt - tonightPlan(state, profile).total))
+                },
+            )
             val said = notes.ratedToday[item.kind]
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (said == null) {

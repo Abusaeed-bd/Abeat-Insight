@@ -82,7 +82,7 @@ fun Greeting(name: String, onProfile: () -> Unit) {
     ) {
         Avatar(name, 54, Modifier.clip(face).border(1.dp, Palette.Edge, face).clickable(onClick = onProfile), face)
         Column(Modifier.weight(1f)) {
-            Text("$hello ${DAY.format(LocalDate.now())}", color = Palette.Muted, fontSize = 13.sp)
+            Text("$hello ${DAY.format(LocalDay.current)}", color = Palette.Muted, fontSize = 13.sp)
             Text(
                 name.ifBlank { "Abeat" },
                 fontFamily = HeadingFont, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 32.sp,

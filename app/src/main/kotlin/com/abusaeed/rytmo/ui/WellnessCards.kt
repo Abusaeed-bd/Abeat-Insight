@@ -45,8 +45,7 @@ fun FitnessCard(days: List<DaySummary>, profile: Profile) {
     val today = LocalDate.now()
     val now = remember(days, profile.age) { Fitness.estimate(today, days, profile.age) }
     val before = remember(days, profile.age) { Fitness.estimate(today.minusDays(28), days, profile.age) }
-    TintCard {
-        CardHead(tr("Fitness estimate", "ফিটনেস অনুমান"), Glyph.FITNESS, Palette.Energy)
+    FoldCard("fitness", tr("Fitness estimate", "ফিটনেস অনুমান"), Glyph.FITNESS, Palette.Energy, now?.let { decimal(it) }, tint = null) {
         if (now == null) {
             Muted(
                 tr(
@@ -114,10 +113,7 @@ fun BreathingCard(band: BandController) {
         }
     }
 
-    TintCard(Palette.Oxygen) {
-        CardHead(tr("Breathe", "শ্বাসের ব্যায়াম"), Glyph.BREATHE, Palette.Oxygen) {
-            if (live != null) BigValue("$live", "bpm", Palette.Heart, 24)
-        }
+    FoldCard("breathe", tr("Breathe", "শ্বাসের ব্যায়াম"), Glyph.BREATHE, Palette.Oxygen, live?.let { "$it bpm" }) {
         val moment = Breathing.at(pattern, if (running) elapsed else 0L)
         val color = Palette.Oxygen
         val ring = Palette.Line

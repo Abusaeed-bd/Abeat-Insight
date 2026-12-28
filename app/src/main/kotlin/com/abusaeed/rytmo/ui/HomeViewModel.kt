@@ -520,7 +520,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun recentReadings(): DayRaw {
         val today = LocalDate.now()
-        return repository.savedDay(today.minusDays(1)).plus(repository.savedDay(today))
+        val shown = shownDay(repository.stored())
+        // Past midnight the screen is still on yesterday, whose night began the day before.
+        val earlier = if (shown != today) repository.savedDay(shown.minusDays(1)) else DayRaw()
+        return earlier.plus(repository.savedDay(today.minusDays(1))).plus(repository.savedDay(today))
+    }
+
+    /** Reads Health Connect again and, if a band is set up, the band too. */
+    fun readNow() {
+        refresh()
+        band.look()
+        band.read(stay = false)
     }
 
     fun refresh() {
