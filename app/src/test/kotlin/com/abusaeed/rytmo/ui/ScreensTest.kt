@@ -20,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.RootForTest
@@ -145,17 +147,21 @@ class ScreensTest {
 
     private val privacy = Privacy(cloudBackup = true, lastBackup = 0, askAboutBackup = false, appLock = false, hideScreen = false)
 
-    private fun shoot(name: String, look: Look = Look.BLACK, shows: List<String> = emptyList(), page: @Composable (HomeViewModel) -> Unit) {
+    private fun shoot(name: String, look: Look = Look.BLACK, shows: List<String> = emptyList(), moving: Boolean = false, page: @Composable (HomeViewModel) -> Unit) {
         val began = System.currentTimeMillis()
-        println("page $name")
         val application = RuntimeEnvironment.getApplication()
+        // With the phone's animations switched off everything goes straight to where it ends.
+        android.provider.Settings.Global.putFloat(application.contentResolver, "animator_duration_scale", if (moving) 1f else 0f)
+        val steps = if (moving) 6 else 12
         shadowOf(application.packageManager).addActivityIfNotPresent(ComponentName(application, ComponentActivity::class.java))
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
         val viewModel = HomeViewModel(application)
         val prefs = Prefs(look = look)
         viewModel.savePrefs(prefs)
+        var frames = 0
         activity.setContent {
+            LaunchedEffect(Unit) { while (true) withFrameNanos { frames++ } }
             RytmoTheme {
                 CompositionLocalProvider(LocalPrefs provides prefs, LocalDay provides today, LocalContentColor provides Palette.Ink) {
                     Box(Modifier.fillMaxSize().background(Palette.page)) {
@@ -169,8 +175,9 @@ class ScreensTest {
                 }
             }
         }
-        // In small steps, so that what moves into place gets its frames.
-        repeat(50) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
+        val ready = System.currentTimeMillis()
+        repeat(steps) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
+        println("page $name: ready after ${ready - began} ms, then $frames frames in ${System.currentTimeMillis() - ready} ms")
         val view = activity.window.decorView
         assertTrue("$name has a size", view.width > 0 && view.height > 0)
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -183,7 +190,6 @@ class ScreensTest {
             (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) - text.getLineLeft(it) > text.size.width + 1f }
         }.map { it.layoutInput.text.text }.distinct()
         controller.pause().stop().destroy()
-        println("page $name took ${System.currentTimeMillis() - began} ms")
         if (cut.isNotEmpty()) problems.addError(AssertionError("$name on ${view.width / 2}dp cuts: ${cut.joinToString(" | ")}"))
     }
 
@@ -317,6 +323,7 @@ class ScreensTest {
     @Test
     fun everyPageIsDrawn() {
         todayBlack()
+        state().let { shoot("today-moving", moving = true) { viewModel -> Today(it, viewModel) } }
         todayNavy()
         todayGreen()
         todayDusk()
