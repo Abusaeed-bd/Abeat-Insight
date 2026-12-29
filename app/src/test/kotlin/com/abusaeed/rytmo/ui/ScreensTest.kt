@@ -210,14 +210,12 @@ class ScreensTest {
     }
 
     /** The narrowest phones in common use. */
-    @Test
-    fun smallPhone() {
-        RuntimeEnvironment.setQualifiers("+w360dp-h1900dp")
+    private fun smallPhone() {
+        RuntimeEnvironment.setQualifiers("+en-w360dp-h1900dp")
         everyPage("-small")
     }
 
-    @Test
-    fun smallPhoneInBangla() {
+    private fun smallPhoneInBangla() {
         RuntimeEnvironment.setQualifiers("+bn-w360dp-h1900dp")
         everyPage("-small-bangla")
     }
@@ -229,31 +227,28 @@ class ScreensTest {
     }
 
     /** The numbers have finished counting up, and they are the ones worked out. */
-    @Test
-    fun todayBlack() {
+    private fun todayBlack() {
         val state = state()
         val recovery = RecoveryScore.compute(today, state.days, person.sleepNeedMin) as Recovery.Ready
         val sleep = SleepAnalysis.score(state.days.last(), person.sleepNeedMin)!!
         shoot("today-black", shows = listOf("${recovery.score}", "${sleep.score}", "4,321", "1.4")) { viewModel -> Today(state, viewModel) }
     }
 
-    @Test fun todayNavy() = state().let { shoot("today-navy", Look.NAVY) { viewModel -> Today(it, viewModel) } }
-    @Test fun todayGreen() = state().let { shoot("today-green", Look.GREEN) { viewModel -> Today(it, viewModel) } }
-    @Test fun todayDusk() = state().let { shoot("today-dusk", Look.DUSK) { viewModel -> Today(it, viewModel) } }
-    @Test fun todayMorning() = state(raisedHeart = 0.0).let { shoot("today-morning", Look.MORNING) { viewModel -> Today(it, viewModel) } }
+    private fun todayNavy() = state().let { shoot("today-navy", Look.NAVY) { viewModel -> Today(it, viewModel) } }
+    private fun todayGreen() = state().let { shoot("today-green", Look.GREEN) { viewModel -> Today(it, viewModel) } }
+    private fun todayDusk() = state().let { shoot("today-dusk", Look.DUSK) { viewModel -> Today(it, viewModel) } }
+    private fun todayMorning() = state(raisedHeart = 0.0).let { shoot("today-morning", Look.MORNING) { viewModel -> Today(it, viewModel) } }
 
     /** Someone who has just installed the app. */
-    @Test fun todayWithNothing() = state(empty = true).let { shoot("today-nothing") { viewModel -> Today(it, viewModel) } }
+    private fun todayWithNothing() = state(empty = true).let { shoot("today-nothing") { viewModel -> Today(it, viewModel) } }
 
-    @Test
-    fun todayInBangla() {
-        RuntimeEnvironment.setQualifiers("+bn")
+    private fun todayInBangla() {
+        RuntimeEnvironment.setQualifiers("+bn-w412dp-h1900dp")
         val state = state()
         shoot("today-bangla") { viewModel -> Today(state, viewModel) }
     }
 
-    @Test
-    fun sleep() {
+    private fun sleep() {
         val state = state()
         shoot("sleep") { viewModel ->
             ScreenHeader(Tab.SLEEP, person.name) {}
@@ -261,8 +256,7 @@ class ScreensTest {
         }
     }
 
-    @Test
-    fun sleepMorning() {
+    private fun sleepMorning() {
         val state = state()
         shoot("sleep-morning", Look.MORNING) { viewModel ->
             ScreenHeader(Tab.SLEEP, person.name) {}
@@ -270,8 +264,7 @@ class ScreensTest {
         }
     }
 
-    @Test
-    fun body() {
+    private fun body() {
         val state = state()
         shoot("body") { viewModel ->
             ScreenHeader(Tab.BODY, person.name) {}
@@ -279,8 +272,7 @@ class ScreensTest {
         }
     }
 
-    @Test
-    fun activity() {
+    private fun activity() {
         val state = state()
         shoot("activity") { viewModel ->
             ScreenHeader(Tab.ACTIVITY, person.name) {}
@@ -288,8 +280,7 @@ class ScreensTest {
         }
     }
 
-    @Test
-    fun everythingEmpty() {
+    private fun everythingEmpty() {
         val state = state(empty = true)
         shoot("body-nothing") { BodyScreen(state, person, Notes(), it) {} }
         shoot("activity-nothing") { ActivityScreen(state, person, it, {}, {}) {} }
@@ -297,8 +288,7 @@ class ScreensTest {
         shoot("insights-nothing") { InsightsScreen(state, person, Notes(), it, InsightsPlace(InsightsView.MAIN, Measure.RECOVERY, 30), {}) {} }
     }
 
-    @Test
-    fun insights() {
+    private fun insights() {
         val state = state()
         shoot("insights") { viewModel ->
             ScreenHeader(Tab.INSIGHTS, person.name) {}
@@ -309,12 +299,35 @@ class ScreensTest {
         }
     }
 
-    @Test
-    fun settings() {
+    private fun settings() {
         SettingsPart.entries.filter { it == SettingsPart.MENU || it == SettingsPart.LOOK || it == SettingsPart.UNITS }.forEach { part ->
             shoot("settings-${part.name.lowercase()}") { viewModel ->
                 SettingsScreen(part, {}, person, privacy, viewModel, {}, {}, {}, {}, {}, {}) {}
             }
         }
+    }
+
+    /**
+     * All in one test: Compose keeps to the frame clock of the first test that uses it, so in a
+     * second one nothing would move and every number would stay at the 0 it counts up from.
+     */
+    @Test
+    fun everyPageIsDrawn() {
+        todayBlack()
+        todayNavy()
+        todayGreen()
+        todayDusk()
+        todayMorning()
+        todayWithNothing()
+        sleep()
+        sleepMorning()
+        body()
+        activity()
+        everythingEmpty()
+        insights()
+        settings()
+        smallPhone()
+        smallPhoneInBangla()
+        todayInBangla()
     }
 }
