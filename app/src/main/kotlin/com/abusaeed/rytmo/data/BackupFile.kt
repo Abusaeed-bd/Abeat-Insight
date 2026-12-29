@@ -121,6 +121,8 @@ object BackupFile {
             )
         }
         root.optJSONObject("settings")?.let { restoreSettings(it, settings) }
+        // Days from an older formula are worked out again at the next read.
+        settings.formula = minOf(settings.formula, root.optInt("formula", 1))
         return rows.size
     }
 

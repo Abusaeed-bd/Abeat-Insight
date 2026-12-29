@@ -146,6 +146,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("introSeen", false)
         set(value) = prefs.edit().putBoolean("introSeen", value).apply()
 
+    /** The formula version the saved days were worked out with. */
+    var formula: Int
+        get() = prefs.getInt("formula", 1)
+        set(value) = prefs.edit().putInt("formula", value).apply()
+
     /** Whether the app looks for a new version of itself once a day. */
     var updateCheck: Boolean
         get() = prefs.getBoolean("updateCheck", true)

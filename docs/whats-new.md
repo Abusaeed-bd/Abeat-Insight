@@ -1,7 +1,7 @@
-- Bedtime moves earlier a little at a time: half an hour before your usual time, not hours at once
-- Looking for updates now works on shared internet connections and with a VPN
-- If looking for updates does not work, the app says why
+- Recovery is steadier: a night's HRV is now its middle reading, so a few odd readings no longer lift or lower the score
+- Nights under 3 hours no longer change what counts as usual for you
+- Your earlier nights are worked out again the same way, so HRV shows a little lower than before on every night
 ---
-- শোয়ার সময় ধীরে ধীরে এগোবে: একবারে কয়েক ঘণ্টা নয়, আপনার সাধারণ সময়ের আধা ঘণ্টা আগে
-- একই ইন্টারনেট ঠিকানা অনেকে ব্যবহার করলে বা VPN চালু থাকলেও এখন আপডেট দেখা যাবে
-- আপডেট দেখা না গেলে অ্যাপ কারণটা বলবে
+- Recovery এখন বেশি স্থির: রাতের HRV এখন মাঝামাঝি রিডিং, তাই দু-একটা অস্বাভাবিক রিডিংয়ে স্কোর তেমন ওঠানামা করবে না
+- ৩ ঘণ্টার কম ঘুমের রাত আর আপনার "স্বাভাবিক" বদলাবে না
+- আগের রাতগুলোও একই নিয়মে আবার হিসাব হবে, তাই সব রাতের HRV আগের চেয়ে একটু কম দেখাবে

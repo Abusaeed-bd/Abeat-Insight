@@ -53,7 +53,9 @@ object Summarizer {
 
                 val base = DaySummary(
                     date = date,
-                    hrvMs = duringSleep(hrv).map { it.value }.averageOrNull(),
+                    // The middle reading, as for heart rate. A few readings far above the rest, real or
+                    // not, would pull an average along with them.
+                    hrvMs = duringSleep(hrv).map { it.value }.medianOrNull(),
                     sleepHr = duringSleep(heartRate)
                         .takeIf { it.size >= MIN_HEART_RATE_READINGS }
                         ?.map { it.value }?.medianOrNull(),
@@ -73,6 +75,17 @@ object Summarizer {
             val rest = Load.restingHeartRate(days, day.date) ?: return@map day
             day.copy(load = Load.compute(Sources.preferred(heartRateByDay[day.date].orEmpty()), max, rest)?.load)
         }.filterNot { it.isEmpty }
+    }
+
+    /**
+     * Saved days with their night's HRV worked out again from the saved readings, so that old and
+     * new nights can be compared. A night whose readings were not saved keeps its value.
+     */
+    fun withHrvFrom(raw: RawData, days: List<DaySummary>, zone: ZoneId): List<DaySummary> {
+        if (days.isEmpty()) return days
+        val again = summarize(RawData(hrv = raw.hrv, sleep = raw.sleep), zone, days.minOf { it.date }, days.maxOf { it.date })
+            .associate { it.date to it.hrvMs }
+        return days.map { it.copy(hrvMs = again[it.date] ?: it.hrvMs) }
     }
 
     private fun withSleep(day: DaySummary, night: List<SleepSession>, inBed: List<Span>): DaySummary {

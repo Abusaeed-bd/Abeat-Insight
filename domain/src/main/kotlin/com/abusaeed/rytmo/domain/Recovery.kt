@@ -39,16 +39,23 @@ sealed interface Recovery {
  *   sleep part   = asleep / need x 100
  * Every part is limited to 0..100. "Usual" and "spread" are the mean and standard
  * deviation of the previous 28 days; at least 14 of them are needed.
+ *
+ * HRV and heart rate are the middle reading of the night, so a few wrong readings hardly move them.
+ * A night under 3 hours says little about what is usual and is left out of the 28 days, and under
+ * an hour of sleep gives no score.
  */
 object RecoveryScore {
     const val REQUIRED_NIGHTS = 14
     const val WINDOW_DAYS = 28L
     const val SLEEP_NEED_MIN = 480
+    private const val MIN_USUAL_NIGHT = 180
+    private const val MIN_SCORED_NIGHT = 60
     private const val HRV_MIN_SPREAD = 3.0
     private const val SLEEP_HR_MIN_SPREAD = 2.0
 
     fun compute(today: LocalDate, days: List<DaySummary>, needMin: Int = SLEEP_NEED_MIN): Recovery {
         val history = days.filter { it.date.isBefore(today) && !it.date.isBefore(today.minusDays(WINDOW_DAYS)) }
+            .filter { (it.asleepMin ?: MIN_USUAL_NIGHT) >= MIN_USUAL_NIGHT }
         val hrvBase = baseline(history.mapNotNull { it.hrvMs }, HRV_MIN_SPREAD)
         val sleepHrBase = baseline(history.mapNotNull { it.sleepHr }, SLEEP_HR_MIN_SPREAD)
         val nights = minOf(hrvBase?.count ?: 0, sleepHrBase?.count ?: 0)
@@ -59,7 +66,7 @@ object RecoveryScore {
         val day = days.firstOrNull { it.date == today }
         val hrv = day?.hrvMs
         val heart = day?.sleepHr
-        val asleep = day?.asleepMin
+        val asleep = day?.asleepMin?.takeIf { it >= MIN_SCORED_NIGHT }
         if (hrv == null || heart == null || asleep == null) {
             return Recovery.Missing(
                 buildSet {

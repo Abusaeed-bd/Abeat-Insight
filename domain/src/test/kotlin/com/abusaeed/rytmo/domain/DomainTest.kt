@@ -108,6 +108,36 @@ class DomainTest {
         assertEquals(45.0, Summarizer.summarize(raw, zone, today, today).single().hrvMs!!, 0.001)
     }
 
+    private fun hrvNight(vararg values: Double) = RawData(
+        hrv = values.mapIndexed { i, v -> sample("2026-12-24T0${i / 6}:${i % 6}5", v) },
+        sleep = listOf(SleepSession(at("2026-12-23T23:00"), at("2026-12-24T06:00"), emptyList(), Sources.KSTYLE)),
+    )
+
+    @Test
+    fun oneWrongReadingHardlyMovesTheNightsHrv() {
+        val calm = Summarizer.summarize(hrvNight(38.0, 40.0, 41.0, 42.0, 39.0, 40.0, 43.0), zone, today, today).single().hrvMs!!
+        val odd = Summarizer.summarize(hrvNight(38.0, 40.0, 41.0, 42.0, 39.0, 40.0, 43.0, 200.0), zone, today, today).single().hrvMs!!
+        assertEquals(calm, odd, 1.0)
+    }
+
+    @Test
+    fun savedDaysTakeTheNewHrvFromTheirReadings() {
+        val saved = listOf(DaySummary(today, asleepMin = 400, hrvMs = 60.0), DaySummary(today.minusDays(3), asleepMin = 400, hrvMs = 47.0))
+        val again = Summarizer.withHrvFrom(hrvNight(38.0, 40.0, 100.0), saved, zone)
+        assertEquals(listOf(40.0, 47.0), again.map { it.hrvMs })
+        assertEquals(listOf(400, 400), again.map { it.asleepMin })
+    }
+
+    @Test
+    fun aVeryShortNightNeitherSetsTheUsualNorGetsAScore() {
+        val nights = (1L..20).map { DaySummary(today.minusDays(it), asleepMin = 420, hrvMs = 40.0 + it % 3, sleepHr = 60.0 + it % 3) }
+        val short = DaySummary(today.minusDays(21), asleepMin = 113, hrvMs = 20.0, sleepHr = 90.0)
+        val last = DaySummary(today, asleepMin = 420, hrvMs = 41.0, sleepHr = 61.0)
+        assertEquals(RecoveryScore.compute(today, nights + last), RecoveryScore.compute(today, nights + short + last))
+        val nap = RecoveryScore.compute(today, nights + last.copy(asleepMin = 34))
+        assertEquals(Recovery.Missing(setOf(Input.SLEEP)), nap)
+    }
+
     @Test
     fun dayWithoutDataIsNotCreated() {
         assertTrue(Summarizer.summarize(RawData(), zone, today.minusDays(3), today).isEmpty())

@@ -6,7 +6,8 @@ import kotlin.math.sqrt
 
 /** Goes up whenever a score is worked out differently, so that an exported figure can be traced. */
 object Formula {
-    const val VERSION = 1
+    /** 2: a night's HRV is its middle reading, no longer the average; very short nights are left out. */
+    const val VERSION = 2
 }
 
 /** What one input gave to a score: [got] points out of [most]. */

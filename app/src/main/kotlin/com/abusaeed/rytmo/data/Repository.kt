@@ -8,6 +8,7 @@ import com.abusaeed.rytmo.domain.Biokoop
 import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.Formula
 import com.abusaeed.rytmo.domain.Load
 import com.abusaeed.rytmo.domain.RawCodec
 import com.abusaeed.rytmo.domain.RawData
@@ -62,6 +63,7 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
             spo2 = read.spo2 + band.spo2,
             sleep = read.sleep + band.sleep,
         )
+        useNewFormula(zone)
         val saved = stored().associateBy { it.date }
         val days = Summarizer.summarize(raw, zone, first, today, Load.maxHeartRate(settings.age))
             .map { day -> saved[day.date]?.let { day.keeping(it) } ?: day }
@@ -71,6 +73,15 @@ class Repository(private val health: HealthSource, private val dao: DayDao, priv
         val all = stored()
         val shown = AppDay.of(LocalDateTime.now(zone), all)
         SyncResult(all, health.day(granted, shown, zone).withBand(band, zone))
+    }
+
+    /** After a formula has changed, saved days are worked out again from their saved readings, once. */
+    private suspend fun useNewFormula(zone: ZoneId) {
+        if (settings.formula >= Formula.VERSION) return
+        val readings = dao.raw().map { RawCodec.decode(it.data) }
+        val raw = RawData(hrv = readings.flatMap { it.hrv }, sleep = readings.flatMap { it.sleep })
+        dao.insert(Summarizer.withHrvFrom(raw, stored(), zone).map { it.toEntity() })
+        settings.formula = Formula.VERSION
     }
 
     private suspend fun saveReadings(

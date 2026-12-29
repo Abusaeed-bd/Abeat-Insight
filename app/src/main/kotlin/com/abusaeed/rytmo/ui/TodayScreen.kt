@@ -328,8 +328,8 @@ private fun RecoveryExplained(recovery: Recovery, state: HomeState, profile: Pro
                 if (open) {
                     Muted(
                         tr(
-                            "Compared with your own last 28 days. An estimate, not a medical measure.",
-                            "আপনার নিজের গত ২৮ দিনের সাথে তুলনা। খসড়া সূত্র, চিকিৎসার মাপ নয়।",
+                            "HRV and heart rate are the middle reading of the night, so a few odd readings do not change the score. Compared with your own last 28 days, without nights under 3 hours. An estimate, not a medical measure.",
+                            "HRV আর হার্ট রেট রাতের মাঝামাঝি রিডিং, তাই দু-একটা অস্বাভাবিক রিডিংয়ে স্কোর তেমন বদলায় না। নিজের গত ২৮ দিনের সাথে তুলনা, ৩ ঘণ্টার কম ঘুমের রাত বাদে। আনুমানিক, চিকিৎসার মাপ নয়।",
                         ),
                     )
                 }
