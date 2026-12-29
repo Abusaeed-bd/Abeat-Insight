@@ -318,7 +318,7 @@ private fun LastWeek(
         val pulse = week.getValue(Measure.SLEEP_HR)
         val up = drifts.firstOrNull { it.measure == DriftMeasure.SLEEP_HR }
         WeekCard(
-            tr("Sleeping HR", "ঘুমের হার্ট রেট"), pulse.average?.roundToInt()?.toString() ?: "—",
+            tr("Sleeping HR", "ঘুমের HR"), pulse.average?.roundToInt()?.toString() ?: "—",
             up?.let { tr("up from ${it.usual.roundToInt()}", "আগে ছিল ${it.usual.roundToInt()}") } ?: usual(pulse) { "${it.roundToInt()}" },
             Modifier.weight(1f), unit = if (pulse.average == null) "" else "bpm", subColor = color(DriftMeasure.SLEEP_HR),
             onClick = { openMeasure(Measure.SLEEP_HR) },
@@ -332,7 +332,7 @@ private fun LastWeek(
         val (time, half) = bed.average?.let { clock(it).split(' ') }.orEmpty().let { it.getOrNull(0) to it.getOrNull(1) }
         WeekCard(
             tr("Bedtime", "ঘুমের সময়"), time ?: "—",
-            bed.spread?.let { tr("varies ${hm(it)}", "তফাত ${hm(it)}") } ?: few,
+            bed.spread?.let { tr("varies ${hm(it)}", "তফাত ${decimal(it / 60.0)}ঘ") } ?: few,
             Modifier.weight(1f), unit = half.orEmpty(), onClick = { open(Tab.SLEEP) },
         ) { MiniDots(bed.days, Palette.Ink, it) }
     }

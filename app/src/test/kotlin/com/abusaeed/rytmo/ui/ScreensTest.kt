@@ -33,7 +33,10 @@ import com.abusaeed.rytmo.domain.DayData
 import com.abusaeed.rytmo.domain.DayRaw
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Measure
+import com.abusaeed.rytmo.domain.Recovery
+import com.abusaeed.rytmo.domain.RecoveryScore
 import com.abusaeed.rytmo.domain.Sample
+import com.abusaeed.rytmo.domain.SleepAnalysis
 import com.abusaeed.rytmo.domain.SleepSession
 import com.abusaeed.rytmo.domain.Sources
 import com.abusaeed.rytmo.domain.StageSpan
@@ -142,7 +145,7 @@ class ScreensTest {
 
     private val privacy = Privacy(cloudBackup = true, lastBackup = 0, askAboutBackup = false, appLock = false, hideScreen = false)
 
-    private fun shoot(name: String, look: Look = Look.BLACK, page: @Composable (HomeViewModel) -> Unit) {
+    private fun shoot(name: String, look: Look = Look.BLACK, shows: List<String> = emptyList(), page: @Composable (HomeViewModel) -> Unit) {
         val application = RuntimeEnvironment.getApplication()
         shadowOf(application.packageManager).addActivityIfNotPresent(ComponentName(application, ComponentActivity::class.java))
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
@@ -171,28 +174,29 @@ class ScreensTest {
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(picture))
         File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val cut = cutShort(view)
+        val texts = texts(view)
+        val written = texts.map { it.layoutInput.text.text }
+        shows.filterNot { it in written }.forEach { problems.addError(AssertionError("$name does not show $it")) }
+        val cut = texts.filter { text ->
+            (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) - text.getLineLeft(it) > text.size.width + 1f }
+        }.map { it.layoutInput.text.text }.distinct()
         controller.pause().stop().destroy()
         if (cut.isNotEmpty()) problems.addError(AssertionError("$name on ${view.width / 2}dp cuts: ${cut.joinToString(" | ")}"))
     }
 
-    /** Every text on the page that does not fit where it stands. */
-    private fun cutShort(view: View): List<String> {
-        val found = mutableListOf<String>()
+    /** Every text on the page, as it was laid out. */
+    private fun texts(view: View): List<TextLayoutResult> {
+        val found = mutableListOf<TextLayoutResult>()
         fun look(at: View) {
             if (at is RootForTest) {
                 at.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).forEach { node ->
-                    val layouts = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-                    layouts.filter { text ->
-                        (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) - text.getLineLeft(it) > text.size.width + 1f }
-                    }.forEach { found += it.layoutInput.text.text }
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(found)
                 }
             }
             if (at is ViewGroup) (0 until at.childCount).forEach { look(at.getChildAt(it)) }
         }
         look(view)
-        return found.distinct()
+        return found
     }
 
     private fun everyPage(suffix: String) {
@@ -224,7 +228,15 @@ class ScreensTest {
         TodayScreen(state, person, Notes(), privacy, viewModel, {}, {}, {}, {}) {}
     }
 
-    @Test fun todayBlack() = state().let { shoot("today-black") { viewModel -> Today(it, viewModel) } }
+    /** The numbers have finished counting up, and they are the ones worked out. */
+    @Test
+    fun todayBlack() {
+        val state = state()
+        val recovery = RecoveryScore.compute(today, state.days, person.sleepNeedMin) as Recovery.Ready
+        val sleep = SleepAnalysis.score(state.days.last(), person.sleepNeedMin)!!
+        shoot("today-black", shows = listOf("${recovery.score}", "${sleep.score}", "4,321", "1.4")) { viewModel -> Today(state, viewModel) }
+    }
+
     @Test fun todayNavy() = state().let { shoot("today-navy", Look.NAVY) { viewModel -> Today(it, viewModel) } }
     @Test fun todayGreen() = state().let { shoot("today-green", Look.GREEN) { viewModel -> Today(it, viewModel) } }
     @Test fun todayDusk() = state().let { shoot("today-dusk", Look.DUSK) { viewModel -> Today(it, viewModel) } }
