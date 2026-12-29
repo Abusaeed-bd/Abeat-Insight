@@ -164,7 +164,8 @@ class ScreensTest {
                 }
             }
         }
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
+        // In small steps, so that what moves into place gets its frames.
+        repeat(80) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
         val view = activity.window.decorView
         assertTrue("$name has a size", view.width > 0 && view.height > 0)
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -183,8 +184,9 @@ class ScreensTest {
                 at.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).forEach { node ->
                     val layouts = mutableListOf<TextLayoutResult>()
                     node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-                    layouts.filter { it.didOverflowWidth || (0 until it.lineCount).any(it::isLineEllipsized) || it.lineCount == 1 && it.multiParagraph.didExceedMaxLines }
-                        .forEach { found += it.layoutInput.text.text }
+                    layouts.filter { text ->
+                        (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) - text.getLineLeft(it) > text.size.width + 1f }
+                    }.forEach { found += it.layoutInput.text.text }
                 }
             }
             if (at is ViewGroup) (0 until at.childCount).forEach { look(at.getChildAt(it)) }

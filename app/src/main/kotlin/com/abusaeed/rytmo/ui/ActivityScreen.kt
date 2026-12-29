@@ -206,8 +206,8 @@ private fun ZonesCard(load: Load.Result?, max: Double?, rest: Double?, openProfi
             }
         }
         (1..reached).forEach { zone -> line(tr("Zone $zone", "জোন $zone"), zone, minutes[zone - 1]) }
-        if (reached == 4) line(tr("Zone 5", "জোন ৫"), 5, 0)
-        if (reached < 4) line(tr("Zone ${reached + 1} to 5", "জোন ${reached + 1} থেকে ৫"), reached + 1, 0)
+        if (reached == 4) line(tr("Zone 5", "জোন 5"), 5, 0)
+        if (reached < 4) line(tr("Zone ${reached + 1} to 5", "জোন ${reached + 1} থেকে 5"), reached + 1, 0)
     }
 }
 
