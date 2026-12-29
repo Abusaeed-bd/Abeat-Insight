@@ -7,8 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class AppUpdateTest {
     private val place = "https://github.com/Abusaeed-bd/Abeat-Insight/releases/download/v0.33.0/abeat-insight.apk"
 
