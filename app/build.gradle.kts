@@ -45,7 +45,13 @@ android {
 
     // Robolectric stands in for a phone, so these tests run on the build server.
     testOptions {
-        unitTests { isIncludeAndroidResources = true }
+        unitTests {
+            isIncludeAndroidResources = true
+            // Robolectric fetches its copy of Android by itself; this names another place to get it from.
+            all { test ->
+                System.getenv("ROBOLECTRIC_REPO")?.let { test.systemProperty("robolectric.dependency.repo.url", it) }
+            }
+        }
     }
 }
 

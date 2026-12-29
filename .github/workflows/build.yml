@@ -61,10 +61,19 @@ jobs:
           name: rytmo-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
       # After the upload, so that a finding does not keep the app from being tried.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.15.1
+      # Maven Central sometimes turns GitHub's machines away while Robolectric fetches its copy of
+      # Android. Then the tests run once more with Google's mirror of it; a real failure fails again.
       - name: Test the app (database updates, copies, crash report)
         run: |
           set -o pipefail
-          bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee test.log
+          bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee test.log && exit 0
+          grep -q MavenArtifactFetcher test.log || exit 1
+          ROBOLECTRIC_REPO=https://maven-central.storage-download.googleapis.com/maven2 \
+            bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee test.log
       - name: Show failed tests
         if: failure() && hashFiles('test.log') != ''
         run: |
