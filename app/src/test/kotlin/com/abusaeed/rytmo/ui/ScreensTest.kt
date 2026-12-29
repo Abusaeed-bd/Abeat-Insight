@@ -85,7 +85,9 @@ class ScreensTest {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Dhaka"))
         zone = ZoneId.systemDefault()
         today = LocalDate.now()
-        ShadowChoreographer.setFrameDelay(Duration.ofMillis(40))
+        // One frame each 25 ms of the test's own clock, and none while that clock stands still.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(25))
     }
 
     /** Ninety invented days that rise and fall a little, one of them with no night. */
@@ -152,7 +154,7 @@ class ScreensTest {
         val application = RuntimeEnvironment.getApplication()
         // With the phone's animations switched off everything goes straight to where it ends.
         android.provider.Settings.Global.putFloat(application.contentResolver, "animator_duration_scale", if (moving) 1f else 0f)
-        val steps = if (moving) 6 else 12
+        val steps = if (moving) 60 else 12
         shadowOf(application.packageManager).addActivityIfNotPresent(ComponentName(application, ComponentActivity::class.java))
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
@@ -161,7 +163,7 @@ class ScreensTest {
         viewModel.savePrefs(prefs)
         var frames = 0
         activity.setContent {
-            LaunchedEffect(Unit) { while (true) withFrameNanos { frames++ } }
+            if (moving) LaunchedEffect(Unit) { while (true) withFrameNanos { frames++ } }
             RytmoTheme {
                 CompositionLocalProvider(LocalPrefs provides prefs, LocalDay provides today, LocalContentColor provides Palette.Ink) {
                     Box(Modifier.fillMaxSize().background(Palette.page)) {
@@ -177,7 +179,7 @@ class ScreensTest {
         }
         val ready = System.currentTimeMillis()
         repeat(steps) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
-        println("page $name: ready after ${ready - began} ms, then $frames frames in ${System.currentTimeMillis() - ready} ms")
+        println("page $name: ready after ${ready - began} ms, settled after ${System.currentTimeMillis() - ready} ms, $frames frames counted")
         val view = activity.window.decorView
         assertTrue("$name has a size", view.width > 0 && view.height > 0)
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
