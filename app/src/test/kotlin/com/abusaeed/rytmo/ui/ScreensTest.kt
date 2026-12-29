@@ -5,6 +5,8 @@ import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -20,6 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.abusaeed.rytmo.domain.DataType
 import com.abusaeed.rytmo.domain.DayData
@@ -127,6 +134,8 @@ class ScreensTest {
         sleepNeedMin = 480, wakeAt = 420, trackCycle = false, googleName = "", googleEmail = "",
     )
 
+    private val privacy = Privacy(cloudBackup = true, lastBackup = 0, askAboutBackup = false, appLock = false, hideScreen = false)
+
     private fun shoot(name: String, look: Look = Look.BLACK, page: @Composable (HomeViewModel) -> Unit) {
         val application = RuntimeEnvironment.getApplication()
         shadowOf(application.packageManager).addActivityIfNotPresent(ComponentName(application, ComponentActivity::class.java))
@@ -155,12 +164,54 @@ class ScreensTest {
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(picture))
         File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val cut = cutShort(view)
         controller.pause().stop().destroy()
+        assertTrue("$name on ${view.width / 2}dp cuts: ${cut.joinToString(" | ")}", cut.isEmpty())
+    }
+
+    /** Every text on the page that does not fit where it stands. */
+    private fun cutShort(view: View): List<String> {
+        val found = mutableListOf<String>()
+        fun look(at: View) {
+            if (at is RootForTest) {
+                at.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).forEach { node ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                    layouts.filter { it.didOverflowWidth || (0 until it.lineCount).any(it::isLineEllipsized) || it.lineCount == 1 && it.multiParagraph.didExceedMaxLines }
+                        .forEach { found += it.layoutInput.text.text }
+                }
+            }
+            if (at is ViewGroup) (0 until at.childCount).forEach { look(at.getChildAt(it)) }
+        }
+        look(view)
+        return found.distinct()
+    }
+
+    private fun everyPage(suffix: String) {
+        val state = state()
+        shoot("today$suffix") { Today(state, it) }
+        shoot("sleep$suffix") { SleepScreen(state, person, it, {}) {} }
+        shoot("body$suffix") { BodyScreen(state, person, Notes(), it) {} }
+        shoot("activity$suffix") { ActivityScreen(state, person, it, {}, {}) {} }
+        shoot("insights$suffix") { InsightsScreen(state, person, Notes(), it, InsightsPlace(InsightsView.MAIN, Measure.RECOVERY, 30), {}) {} }
+        shoot("settings$suffix") { SettingsScreen(SettingsPart.LOOK, {}, person, privacy, it, {}, {}, {}, {}, {}, {}) {} }
+    }
+
+    /** The narrowest phones in common use. */
+    @Test
+    fun smallPhone() {
+        RuntimeEnvironment.setQualifiers("+w360dp-h1900dp")
+        everyPage("-small")
+    }
+
+    @Test
+    fun smallPhoneInBangla() {
+        RuntimeEnvironment.setQualifiers("+bn-w360dp-h1900dp")
+        everyPage("-small-bangla")
     }
 
     @Composable
     private fun Today(state: HomeState, viewModel: HomeViewModel) {
-        val privacy = Privacy(cloudBackup = true, lastBackup = 0, askAboutBackup = false, appLock = false, hideScreen = false)
         TodayHeader(person.name, viewModel.weather, true) {}
         TodayScreen(state, person, Notes(), privacy, viewModel, {}, {}, {}, {}) {}
     }
@@ -240,7 +291,6 @@ class ScreensTest {
 
     @Test
     fun settings() {
-        val privacy = Privacy(cloudBackup = true, lastBackup = 0, askAboutBackup = false, appLock = false, hideScreen = false)
         SettingsPart.entries.filter { it == SettingsPart.MENU || it == SettingsPart.LOOK || it == SettingsPart.UNITS }.forEach { part ->
             shoot("settings-${part.name.lowercase()}") { viewModel ->
                 SettingsScreen(part, {}, person, privacy, viewModel, {}, {}, {}, {}, {}, {}) {}
