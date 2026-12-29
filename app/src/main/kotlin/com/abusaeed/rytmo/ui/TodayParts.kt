@@ -1,176 +1,151 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abusaeed.rytmo.domain.Compare
+import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.Measure
+import com.abusaeed.rytmo.domain.Recovery
+import com.abusaeed.rytmo.domain.Week
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
 
-/** The light button. */
+/** The filled button. */
 @Composable
 fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
+    Box(
         modifier
+            .heightIn(min = 46.dp)
             .clip(CircleShape)
-            .background(Palette.Mist)
+            .background(Palette.Brand)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Palette.Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text("  →", color = Palette.Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Palette.OnBrand, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
-/** Today's headline beside the recovery ring. [fraction] grows with the entrance. */
+/** Recovery on the dial: its colour, its word and the needle all say how the day stands. */
 @Composable
-fun HeroCard(
-    headline: String,
-    advice: String,
-    fraction: Float,
-    centre: String,
-    word: String,
-    wordColor: Color,
-    onReplay: () -> Unit,
-    onWhy: () -> Unit,
+fun RecoveryDial(recovery: Recovery, grow: Float, modifier: Modifier = Modifier) {
+    val (word, color) = recoveryWord(recovery)
+    val label = tr("Recovery", "রিকভারি")
+    val (share, centre) = when (recovery) {
+        is Recovery.Ready -> recovery.score / 100f to "${(recovery.score * grow).roundToInt()}"
+        is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat() to "${recovery.nights}/${recovery.required}"
+        is Recovery.Missing -> 0f to "—"
+    }
+    val ready = recovery is Recovery.Ready
+    TickDial(236.dp, share * grow, color, "$label $centre, $word", modifier, numbers = ready, needle = ready) {
+        Text(centre, fontFamily = NumberFont, fontSize = fixed(if (ready) 74.dp else 56.dp), lineHeight = fixed(78.dp), maxLines = 1)
+        Text(word, color = color, fontSize = fixed(17.dp), lineHeight = fixed(22.dp), fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}
+
+/** Recovery of the last seven days under the dial. Nothing is drawn before there are two. */
+@Composable
+fun RecoveryWave(recovery: Recovery, date: LocalDate, days: List<DaySummary>, needMin: Int, grow: Float, modifier: Modifier = Modifier) {
+    val week = remember(days, date, needMin) { Compare.daily(date, days, Measure.RECOVERY, Week.DAYS, needMin) }
+    if (week.count { it.second != null } < 2) return
+    val language = LocalConfiguration.current.locales[0].language
+    val locale = if (language == "bn") Locale("bn") else Locale.ENGLISH
+    val today = tr("Today", "আজ")
+    val names = week.map { (day, _) -> if (day == date) today else day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) }
+    val said = week.mapIndexed { i, (_, value) -> "${names[i]} ${value?.roundToInt() ?: "—"}" }.joinToString()
+    Wave(week.map { it.second }, names, recoveryWord(recovery).second, grow, tr("Recovery, last 7 days: ", "রিকভারি, শেষ ৭ দিন: ") + said, modifier)
+}
+
+/** A ring with its number and name inside and one line under it. */
+@Composable
+fun SmallDial(
+    title: String,
+    value: String,
+    sub: String,
+    share: Float,
+    modifier: Modifier,
+    goal: ClosedFloatingPointRange<Float>? = null,
+    onClick: () -> Unit,
 ) {
+    Column(
+        modifier.clip(CardShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        GoalRing(94.dp, share, goal) {
+            Text(value, fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = fixed(24.dp), lineHeight = fixed(27.dp), maxLines = 1)
+            Text(title, color = Palette.Muted, fontSize = fixed(14.dp), lineHeight = fixed(17.dp), maxLines = 1)
+        }
+        Text(sub, color = Palette.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The newest reading of something, with its own line through today. */
+@Composable
+fun ReadingRow(title: String, sub: String, value: String, unit: String, line: List<Double?>, color: Color, onClick: () -> Unit) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF025E8E), Palette.Deep02)))
-            .border(1.dp, Palette.Edge, RoundedCornerShape(26.dp))
-            .padding(start = 20.dp, top = 20.dp, bottom = 20.dp, end = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(headline, fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp)
-            Text(advice, color = Palette.Mist, fontSize = 13.sp, lineHeight = 18.sp)
-            PillButton(tr("See why", "কেন, দেখুন"), onWhy)
+        Column(Modifier.width(104.dp)) {
+            Text(title, fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = Palette.Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        val label = tr("Recovery", "রিকভারি")
-        Box(
-            Modifier
-                .size(140.dp)
-                .semantics { contentDescription = "$label $centre, $word" }
-                .clip(CircleShape)
-                .clickable(onClick = onReplay),
-            contentAlignment = Alignment.Center,
-        ) {
-            val brand = Palette.Mist
-            val track = Palette.Line
-            Canvas(Modifier.size(140.dp)) {
-                val stroke = 10.dp.toPx()
-                val box = Size(size.width - stroke, size.height - stroke)
-                val corner = Offset(stroke / 2, stroke / 2)
-                drawArc(track, 0f, 360f, false, corner, box, style = Stroke(stroke))
-                if (fraction > 0f) {
-                    drawArc(brand, -90f, 360f * fraction.coerceIn(0f, 1f), false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
-                }
-            }
-            // Sized in dp, so a large system font does not push the number out of the ring.
-            val density = LocalDensity.current
-            fun fixed(size: Dp): TextUnit = with(density) { size.toSp() }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(centre, fontFamily = NumberFont, fontSize = fixed(46.dp), lineHeight = fixed(52.dp))
-                Text(label, color = Palette.Mist, fontSize = fixed(11.dp), lineHeight = fixed(15.dp))
-                Text(word, color = wordColor, fontSize = fixed(13.dp), lineHeight = fixed(18.dp), fontWeight = FontWeight.Bold)
-            }
+        MiniLine(line, color, Modifier.weight(1f).height(32.dp))
+        Row(Modifier.width(84.dp), horizontalArrangement = Arrangement.End) {
+            Text(value, Modifier.alignByBaseline(), fontFamily = NumberFont, fontSize = fixed(25.dp), maxLines = 1)
+            if (unit.isNotEmpty()) Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = fixed(14.dp), maxLines = 1)
         }
     }
 }
 
-/** A small card: a drawing, a name, a number and one line about it. */
+/** One thing over the last seven days: its average, its shape and what to hold it against. */
 @Composable
-fun SmallCard(
+fun WeekCard(
     title: String,
     value: String,
     sub: String,
     modifier: Modifier,
-    onClick: () -> Unit,
     unit: String = "",
-    art: @Composable () -> Unit,
+    subColor: Color = Palette.Muted,
+    onClick: () -> Unit,
+    art: @Composable (Modifier) -> Unit,
 ) {
-    Column(
-        modifier.card(RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) { art() }
-        Text(title, color = Palette.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.card().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp)) {
+        Text(title, color = Palette.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row {
-            Text(value, Modifier.alignByBaseline(), fontFamily = NumberFont, fontSize = 24.sp, maxLines = 1)
+            Text(value, Modifier.alignByBaseline(), fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = fixed(23.dp), maxLines = 1, softWrap = false)
             // Written even when empty, so that every card is equally tall.
-            Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = 12.sp, maxLines = 1)
+            Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = fixed(12.dp), maxLines = 1, softWrap = false)
         }
-        Text(sub, color = Palette.Brand, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** The last few nights as bars, the newest one bright. A night with no record is a dot. */
-@Composable
-fun NightBars(minutes: List<Int?>, grow: Float) {
-    val color = Palette.Brand
-    Canvas(Modifier.width((minutes.size * 13).dp).height(44.dp)) {
-        val top = (minutes.filterNotNull().maxOrNull() ?: 1).coerceAtLeast(1)
-        val bar = 7.dp.toPx()
-        val gap = 6.dp.toPx()
-        minutes.forEachIndexed { i, value ->
-            val height = if (value == null) bar else (size.height * value / top * grow).coerceAtLeast(bar)
-            drawRoundRect(
-                color.copy(alpha = if (value == null) 0.2f else if (i == minutes.lastIndex) 1f else 0.45f),
-                Offset(i * (bar + gap), size.height - height),
-                Size(bar, height),
-                CornerRadius(bar / 2),
-            )
-        }
-    }
-}
-
-/** Half a ring, filled by [fraction]. */
-@Composable
-fun HalfArc(fraction: Float) {
-    val color = Palette.Brand
-    val track = Palette.Line
-    Canvas(Modifier.size(62.dp, 36.dp)) {
-        val stroke = 7.dp.toPx()
-        val box = Size(size.width - stroke, size.width - stroke)
-        val corner = Offset(stroke / 2, stroke / 2)
-        drawArc(track, 180f, 180f, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
-        val sweep = 180f * fraction.coerceIn(0f, 1f)
-        if (sweep > 0f) drawArc(color, 180f, sweep, false, corner, box, style = Stroke(stroke, cap = StrokeCap.Round))
+        art(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(30.dp))
+        Text(sub, color = subColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

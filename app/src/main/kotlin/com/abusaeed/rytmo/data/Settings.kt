@@ -89,6 +89,15 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("largeText", false)
         set(value) = prefs.edit().putBoolean("largeText", value).apply()
 
+    /** The name of the chosen look, and whether the morning one takes over by day. */
+    var look: String
+        get() = prefs.getString("look", "").orEmpty()
+        set(value) = prefs.edit().putString("look", value).apply()
+
+    var lookByDay: Boolean
+        get() = prefs.getBoolean("lookByDay", false)
+        set(value) = prefs.edit().putBoolean("lookByDay", value).apply()
+
     var weekStart: DayOfWeek
         get() = choice("weekStart", DayOfWeek.SATURDAY)
         set(value) = prefs.edit().putString("weekStart", value.name).apply()

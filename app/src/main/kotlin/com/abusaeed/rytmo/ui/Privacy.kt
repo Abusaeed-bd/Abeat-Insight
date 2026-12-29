@@ -80,7 +80,7 @@ fun BackupSection(privacy: Privacy, viewModel: HomeViewModel) {
                 val date = at.atZone(ZoneId.systemDefault()).toLocalDate()
                 tr("Last: $date ${clock(at)}", "শেষ: $date ${clock(at)}")
             },
-            icon = Glyph.CLOUD, tint = Palette.Brand,
+            icon = Glyph.CLOUD,
         )
         if (privacy.cloudBackup) {
             val size = remember { backupBytes(context) }
@@ -114,10 +114,10 @@ fun BackupSection(privacy: Privacy, viewModel: HomeViewModel) {
             tr("Save a backup file", "Backup ফাইল সেভ করুন"),
             sub = tr("To Drive or the phone", "Drive বা ফোনে"),
             onClick = { save.launch("abeat-backup-${LocalDate.now()}.gz") },
-            icon = Glyph.SAVE, tint = Palette.Oxygen,
+            icon = Glyph.SAVE,
         )
         Divide()
-        SettingRow(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"), onClick = { restore.launch(arrayOf("*/*")) }, icon = Glyph.RESTORE, tint = Palette.Hrv)
+        SettingRow(tr("Restore from a file", "ফাইল থেকে ফিরিয়ে আনুন"), onClick = { restore.launch(arrayOf("*/*")) }, icon = Glyph.RESTORE)
         result?.let {
             Text(
                 when (it) {
@@ -142,15 +142,15 @@ fun PrivacySection(privacy: Privacy, viewModel: HomeViewModel) {
             tr("Lock the app", "অ্যাপ লক"), privacy.appLock && secure, viewModel::setAppLock,
             sub = if (secure) null else tr("Set a screen lock on the phone first", "আগে ফোনে screen lock দিন"),
             enabled = secure,
-            icon = Glyph.LOCK, tint = Palette.Sleep,
+            icon = Glyph.LOCK,
         )
         Divide()
         SwitchRow(
             tr("Block screenshots and previews", "screenshot ও preview আটকান"), privacy.hideScreen, viewModel::setHideScreen,
-            icon = Glyph.EYEOFF, tint = Palette.Energy,
+            icon = Glyph.EYEOFF,
         )
         Divide()
-        SettingRow(tr("Delete all app data", "অ্যাপের সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true }, icon = Glyph.TRASH, tint = Palette.Bad)
+        SettingRow(tr("Delete all app data", "অ্যাপের সব ডেটা মুছুন"), color = Palette.Bad, onClick = { deleting = true }, icon = Glyph.TRASH)
     }
 
     if (deleting) {

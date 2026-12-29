@@ -1,12 +1,15 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import android.content.Context
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
@@ -16,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -41,55 +43,45 @@ object Folds {
     }
 }
 
+/** True inside a [FoldList], where a fold is a row of the shared card and not a card of its own. */
+private val LocalGrouped = staticCompositionLocalOf { false }
+
+/** Several folds in one card, a line between them. The first one is given `first = true`. */
+@Composable
+fun FoldList(content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalGrouped provides true) {
+        Column(Modifier.fillMaxWidth().card().padding(horizontal = 16.dp, vertical = 2.dp), content = content)
+    }
+}
+
 /** A card that shows its name and one figure until it is opened. */
 @Composable
 fun FoldCard(
     key: String,
     title: String,
-    art: Art,
-    color: Color,
     value: String? = null,
-    tint: Color? = color,
+    first: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val context = LocalContext.current
     val open = Folds.isOpen(context, key)
     val state = if (open) tr("open", "খোলা") else tr("closed", "বন্ধ")
-    TintCard(tint) {
-        Box(
+    val grouped = LocalGrouped.current
+    Column(if (grouped) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().card().padding(horizontal = 16.dp, vertical = 2.dp)) {
+        if (grouped && !first) HorizontalDivider(color = Palette.Line)
+        Row(
             Modifier
-                .heightIn(min = 40.dp)
+                .fillMaxWidth()
                 .clickable(role = Role.Button) { Folds.set(context, key, !open) }
-                .semantics { stateDescription = state },
-            contentAlignment = Alignment.Center,
+                .semantics { stateDescription = state }
+                .heightIn(min = 52.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            CardHead(title, art, color) {
-                if (value != null) Text(value, color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1)
-                Text(if (open) "▲" else "▼", color = Palette.Muted, fontSize = 11.sp)
-            }
+            Text(title, Modifier.weight(1f), fontSize = 16.sp)
+            if (value != null) Text(value, color = Palette.Brand, fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = 17.sp, maxLines = 1)
+            Chevron(if (open) Way.UP else Way.DOWN)
         }
-        if (open) content()
+        if (open) Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), content = content)
     }
-}
-
-/** One line that keeps several cards out of the way until they are wanted. */
-@Composable
-fun FoldGroup(key: String, title: String, inside: String, art: Art, content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val open = Folds.isOpen(context, key)
-    val state = if (open) tr("open", "খোলা") else tr("closed", "বন্ধ")
-    TintCard(
-        null,
-        Modifier.clip(CardShape).clickable(role = Role.Button) { Folds.set(context, key, !open) }.semantics { stateDescription = state },
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconChip(art, Palette.Brand)
-            Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Muted(inside)
-            }
-            Text(if (open) "▲" else "▼", color = Palette.Muted, fontSize = 11.sp)
-        }
-    }
-    if (open) content()
 }

@@ -1,19 +1,9 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,20 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -60,48 +38,21 @@ private val DAY = DateTimeFormatter.ofPattern("EEE · d MMM", Locale.ENGLISH)
 
 @Composable
 fun Greeting(name: String, onProfile: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    val hour = LocalTime.now().hour
-    val hello = when (hour) {
-        in 5..11 -> tr("Good morning,", "সুপ্রভাত,")
-        in 12..16 -> tr("Good afternoon,", "শুভ অপরাহ্ন,")
-        else -> tr("Good evening,", "শুভ সন্ধ্যা,")
-    }
-    val face = RoundedCornerShape(18.dp)
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(name, 54, Modifier.clip(face).border(1.dp, Palette.Edge, face).clickable(onClick = onProfile), face)
+        ProfileButton(name, onProfile)
         Column(Modifier.weight(1f)) {
-            Text("$hello ${DAY.format(LocalDay.current)}", color = Palette.Muted, fontSize = 13.sp)
+            Text(DAY.format(LocalDay.current), color = Palette.Muted, fontSize = 14.sp, lineHeight = 18.sp)
             Text(
                 name.ifBlank { "Abeat" },
-                fontFamily = HeadingFont, fontWeight = FontWeight.Bold,
-                // A longer name is written smaller so that it stays whole beside the weather.
-                fontSize = if (name.length > 12) 20.sp else 25.sp, lineHeight = 32.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 26.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         trailing()
-    }
-}
-
-/** A heartbeat line with a gap that keeps travelling along it. */
-@Composable
-fun PulseLine(color: Color, modifier: Modifier, period: Int = 2400) {
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val phase by transition.animateFloat(
-        200f, 0f, infiniteRepeatable(tween(period, easing = LinearEasing), RepeatMode.Restart), label = "phase",
-    )
-    val path = remember { PathParser().parsePathString("M2 18h38l8-12 12 24 10-18 7 6h53").toPath() }
-    Canvas(modifier) {
-        scale(size.width / 132f, size.height / 34f, Offset.Zero) {
-            drawPath(
-                path, color,
-                style = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(150f, 50f), phase)),
-            )
-        }
     }
 }
 
@@ -130,35 +81,30 @@ private fun Tab.glyph() = when (this) {
     Tab.INSIGHTS -> Glyph.INSIGHTS
 }
 
-private fun Tab.colour() = when (this) {
-    Tab.TODAY -> Palette.Move
-    Tab.SLEEP -> Color(0xFFC9BEFF)
-    Tab.BODY -> Palette.Heart
-    Tab.ACTIVITY -> Palette.MoveDeep
-    Tab.INSIGHTS -> Palette.Oxygen
-}
-
-/** The bar sits below the page; each tab keeps its own colour and a dot marks the chosen one. */
+/** The bar below the page. The open tab is the lit one. */
 @Composable
 fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Palette.BgEnd).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
-    ) {
-        Tab.entries.forEach { tab ->
-            val on = tab == selected
-            val content = if (on) Palette.Ink else Palette.NavInk
-            val dot by animateColorAsState(if (on) tab.colour() else Color.Transparent, label = "dot")
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(selected = on, role = Role.Tab) { onSelect(tab) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                ArtIcon(tab.glyph(), if (on) tab.colour() else lerp(tab.colour(), Palette.BgEnd, 0.18f), 27.dp, play = if (on) Play.LOOP else Play.STILL)
-                Text(
-                    tr(tab.en, tab.bn), color = content, fontSize = 11.5.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Box(Modifier.size(5.dp).clip(CircleShape).background(dot))
+    Column(Modifier.fillMaxWidth().background(Palette.Nav)) {
+        HorizontalDivider(color = Palette.Line)
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp)) {
+            Tab.entries.forEach { tab ->
+                val on = tab == selected
+                val color = if (on) Palette.Brand else Palette.Muted
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .selectable(selected = on, role = Role.Tab) { onSelect(tab) }
+                        .padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    ArtIcon(tab.glyph(), color, 24.dp, play = if (on) Play.LOOP else Play.STILL)
+                    Text(
+                        tr(tab.en, tab.bn), color = color, fontSize = 13.sp, lineHeight = 16.sp,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -42,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,7 +50,7 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, Modifier.padding(start = 6.dp), color = Palette.Brand, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Column(
-            Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp)),
+            Modifier.fillMaxWidth().card(),
             content = content,
         )
     }
@@ -68,13 +63,13 @@ fun Divide() {
 }
 
 /** Where a row's text begins: padding, icon and gap. */
-val TEXT_START = 64.dp
+val TEXT_START = 56.dp
 
-/** An icon that draws itself in once, on a soft square of its own colour. */
+/** An icon that draws itself in once. */
 @Composable
-fun Badge(art: Art, tint: Color) {
-    Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-        ArtIcon(art, tint, 23.dp, play = Play.ONCE)
+fun Badge(art: Art) {
+    Box(Modifier.size(width = 26.dp, height = 36.dp), contentAlignment = Alignment.Center) {
+        ArtIcon(art, Palette.Brand, 24.dp, play = Play.ONCE)
     }
 }
 
@@ -83,7 +78,6 @@ fun Badge(art: Art, tint: Color) {
 fun <T> SegmentRow(
     title: String,
     icon: Art,
-    tint: Color,
     options: List<Pair<T, String>>,
     selected: T,
     choose: (T) -> Unit,
@@ -93,27 +87,9 @@ fun <T> SegmentRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Badge(icon, tint)
-        Text(title, Modifier.weight(1f), fontSize = 15.sp)
-        Row(
-            Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Line).padding(3.dp).selectableGroup(),
-        ) {
-            options.forEach { (option, label) ->
-                val on = option == selected
-                Text(
-                    label,
-                    Modifier
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (on) Palette.Brand else Color.Transparent)
-                        .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(option) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    color = if (on) Palette.OnBrand else Palette.Muted,
-                    fontSize = 14.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                )
-            }
-        }
+        Badge(icon)
+        Text(title, Modifier.weight(1f), fontSize = 16.sp)
+        PillSwitch(options, selected, even = false, choose = choose)
     }
 }
 
@@ -125,7 +101,6 @@ fun SettingRow(
     color: Color = Palette.Ink,
     onClick: (() -> Unit)? = null,
     icon: Art? = null,
-    tint: Color = Palette.Brand,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -137,13 +112,13 @@ fun SettingRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Badge(icon, tint)
+        if (icon != null) Badge(icon)
         Column(Modifier.weight(1f)) {
-            Text(title, color = color, fontSize = 15.sp)
+            Text(title, color = color, fontSize = 16.sp, lineHeight = 21.sp)
             if (sub != null) Muted(sub)
         }
         if (value != null) Text(value, color = Palette.Muted, fontSize = 14.sp)
-        if (trailing != null) trailing() else if (onClick != null) Text("›", color = Palette.Muted, fontSize = 20.sp)
+        if (trailing != null) trailing() else if (onClick != null) Chevron(Way.RIGHT)
     }
 }
 
@@ -155,9 +130,8 @@ fun SwitchRow(
     sub: String? = null,
     enabled: Boolean = true,
     icon: Art? = null,
-    tint: Color = Palette.Brand,
 ) {
-    SettingRow(title, sub = sub, icon = icon, tint = tint, trailing = { Switch(checked = on, onCheckedChange = change, enabled = enabled) })
+    SettingRow(title, sub = sub, icon = icon, trailing = { Switch(checked = on, onCheckedChange = change, enabled = enabled) })
 }
 
 /** A row that opens a list to pick one from. */

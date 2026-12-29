@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -27,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -184,36 +185,45 @@ private fun Recording() {
     }
 }
 
+private fun tripArt(kind: String): Art = when (TripKind.entries.firstOrNull { it.name == kind }) {
+    TripKind.WALK, TripKind.RUN -> Glyph.STEPS
+    else -> Glyph.ROUTE
+}
+
 @Composable
 private fun TripRow(trip: TripEntity, open: () -> Unit) {
     val unit = LocalPrefs.current.distanceUnit
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = open).padding(horizontal = 4.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 54.dp).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        ArtIcon(tripArt(trip.kind), Palette.Brand, 24.dp, play = Play.STILL)
         Column(Modifier.weight(1f)) {
-            Text(tripName(trip.kind), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Muted("${dayName(dayOf(trip.startTime))} · ${clock(Instant.ofEpochMilli(trip.startTime))}")
+            Text(tripName(trip.kind), fontSize = 16.sp, lineHeight = 20.sp)
+            Text(
+                "${dayName(dayOf(trip.startTime))} · ${clock(Instant.ofEpochMilli(trip.startTime))} · ${hm(((trip.endTime - trip.startTime) / 60_000).toInt())}",
+                color = Palette.Muted, fontSize = 13.sp, lineHeight = 17.sp,
+            )
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(distanceText(trip.metres, unit), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Muted(hm(((trip.endTime - trip.startTime) / 60_000).toInt()))
-        }
-        Text("  ›", color = Palette.Muted, fontSize = 20.sp)
+        Text(distanceText(trip.metres, unit), fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = 17.sp)
+        Chevron(Way.RIGHT)
     }
 }
 
-/** The short version, on the Activity tab. */
 @Composable
 fun TripsCard(viewModel: HomeViewModel, open: (Long) -> Unit) {
     val trips by viewModel.trips.collectAsStateWithLifecycle()
     val live by TripService.live.collectAsStateWithLifecycle()
     val start = rememberStart()
-    TintCard(Palette.Move) {
-        CardHead(tr("Walks and rides", "হাঁটা ও যাতায়াত"), Glyph.ROUTE, Palette.Move)
+    TintCard {
+        Text(tr("Walks and rides", "হাঁটা ও যাতায়াত"), fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Recording()
         if (trips.isEmpty() && live == null) Muted(tr("Nothing recorded yet.", "এখনো কিছু রেকর্ড হয়নি।"), Modifier.padding(top = 6.dp))
-        trips.take(3).forEach { TripRow(it) { open(it.id) } }
+        trips.take(3).forEachIndexed { i, trip ->
+            if (i > 0) HorizontalDivider(color = Palette.Line)
+            TripRow(trip) { open(trip.id) }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             if (live == null) TextButton(onClick = start) { Text(tr("Start now", "এখন শুরু করুন")) } else Text("")
             TextButton(onClick = { open(NONE) }) { Text(tr("All and settings ›", "সব ও সেটিং ›")) }
@@ -307,7 +317,6 @@ private fun AutoDetect() {
                 tr("Off unless you switch it on", "আপনি চালু না করলে বন্ধ থাকবে")
             },
             icon = Glyph.ROUTE,
-            tint = Palette.Move,
         )
     }
 

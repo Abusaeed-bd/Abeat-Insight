@@ -35,6 +35,7 @@ import com.abusaeed.rytmo.ui.Palette
 import com.abusaeed.rytmo.ui.HomeViewModel
 import com.abusaeed.rytmo.ui.RytmoApp
 import com.abusaeed.rytmo.ui.RytmoTheme
+import com.abusaeed.rytmo.ui.savedLook
 import com.abusaeed.rytmo.ui.tr
 
 class MainActivity : ComponentActivity() {
@@ -58,10 +59,11 @@ class MainActivity : ComponentActivity() {
         Background.schedule(this)
         TripRecorder.sync(this)
         TripRecorder.recover(this)
-        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-        window.setBackgroundDrawable(ColorDrawable(Palette.Bg.toArgb()))
+        wearLook()
+        dressWindow()
         setContent {
+            val look = Palette.look
+            LaunchedEffect(look) { dressWindow() }
             RytmoTheme {
                 Surface(Modifier.fillMaxSize()) {
                     // The lock is drawn over the app, so a file picker's answer is not lost behind it.
@@ -93,8 +95,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun wearLook() {
+        val settings = Settings(this)
+        Palette.wear(settings.savedLook(), settings.lookByDay)
+    }
+
+    /** Dark icons in the phone's bars on a light page, light ones on a dark page. */
+    private fun dressWindow() {
+        val clear = Color.TRANSPARENT
+        val bars = if (Palette.isLight) SystemBarStyle.light(clear, clear) else SystemBarStyle.dark(clear)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.setBackgroundDrawable(ColorDrawable(Palette.Bg.toArgb()))
+    }
+
     override fun onStart() {
         super.onStart()
+        // The hour may have changed what is worn while the app was away.
+        wearLook()
         val away = leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > GRACE_MS
         if (lockWanted()) {
             if (away) unlocked = false

@@ -1,9 +1,20 @@
 package com.abusaeed.rytmo.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,11 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,22 +66,31 @@ fun AskCard(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeVie
         focus.clearFocus()
     }
 
-    TintCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                typed,
-                { typed = it.take(200) },
-                Modifier.weight(1f),
-                placeholder = { Text(tr("Ask the coach anything", "কোচকে যেকোনো প্রশ্ন করুন"), color = Palette.Muted) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { if (typed.isNotBlank()) ask() }),
-            )
-            Button(onClick = ::ask, enabled = typed.isNotBlank()) { Text(tr("Ask", "বলুন")) }
-        }
-        if (asked.isNotEmpty()) {
-            Reply(asked, state.days, profile, notes, viewModel)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        OutlinedTextField(
+            typed,
+            { typed = it.take(200) },
+            Modifier.fillMaxWidth(),
+            placeholder = { Text(tr("Ask about your data", "আপনার ডেটা নিয়ে প্রশ্ন করুন"), color = Palette.Muted) },
+            trailingIcon = {
+                val name = tr("Ask", "জিজ্ঞেস করুন")
+                Box(
+                    Modifier
+                        .padding(end = 6.dp)
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Palette.Brand.copy(alpha = if (typed.isBlank()) 0.35f else 1f))
+                        .clickable(enabled = typed.isNotBlank(), role = Role.Button, onClick = ::ask)
+                        .semantics { contentDescription = name },
+                    contentAlignment = Alignment.Center,
+                ) { Chevron(Way.UP, 20.dp, Palette.OnBrand) }
+            },
+            singleLine = true,
+            shape = CircleShape,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { if (typed.isNotBlank()) ask() }),
+        )
+        if (asked.isNotEmpty()) TintCard { Reply(asked, state.days, profile, notes, viewModel) }
         TextButton(onClick = { openCoach(asked) }) {
             Text(
                 if (asked.isEmpty()) tr("Talk with the AI coach ›", "AI কোচের সাথে কথা বলুন ›")

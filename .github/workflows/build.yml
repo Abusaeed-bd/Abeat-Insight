@@ -67,7 +67,7 @@ jobs:
           key: robolectric-4.15.1
       # Maven Central sometimes turns GitHub's machines away while Robolectric fetches its copy of
       # Android. Then the tests run once more with Google's mirror of it; a real failure fails again.
-      - name: Test the app (database updates, copies, crash report)
+      - name: Test the app (database updates, copies, crash report, pages)
         run: |
           set -o pipefail
           bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee test.log && exit 0
@@ -78,6 +78,13 @@ jobs:
         if: failure() && hashFiles('test.log') != ''
         run: |
           grep -E 'FAILED|^\s+(java|org|android)\.\S*(Exception|Error)|What went wrong' -A3 test.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+      # Pictures of every page, drawn with invented readings, to look at before a version goes out.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: app/build/screens
+          if-no-files-found: ignore
       - name: Look for mistakes (lint)
         run: |
           set -o pipefail

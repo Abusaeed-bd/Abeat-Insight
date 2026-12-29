@@ -91,7 +91,13 @@ data class Prefs(
     val weekStart: DayOfWeek = DayOfWeek.SATURDAY,
     /** Set while Ramadan mode is on. */
     val fast: FastTimes? = null,
+    val look: Look = Look.BLACK,
+    /** The morning look by day, the chosen one at night. */
+    val lookByDay: Boolean = false,
 )
+
+/** The look saved earlier; the first one if there is none. */
+fun Settings.savedLook(): Look = Look.entries.firstOrNull { it.name == look } ?: Look.BLACK
 
 data class HomeState(
     val phase: Phase = Phase.LOADING,
@@ -223,6 +229,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings.heightUnit, settings.weightUnit, settings.distanceUnit,
         settings.energyUnit, settings.largeText, settings.weekStart,
         FastTimes(settings.sehriAt, settings.iftarAt).takeIf { settings.ramadan },
+        settings.savedLook(), settings.lookByDay,
     )
 
     private val mutablePrefs = MutableStateFlow(readPrefs())
@@ -240,6 +247,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             settings.sehriAt = it.sehriEnds
             settings.iftarAt = it.iftar
         }
+        settings.look = prefs.look.name
+        settings.lookByDay = prefs.lookByDay
+        Palette.wear(prefs.look, prefs.lookByDay)
         mutablePrefs.value = prefs
     }
 

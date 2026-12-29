@@ -121,7 +121,7 @@ private fun WeatherChip(state: WeatherState, onClick: () -> Unit) {
                 else -> skyName(Weather.sky(forecast.code))
             },
             color = if (poorAir || state.problem != null) Palette.Warn else Palette.Muted,
-            fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -289,11 +289,11 @@ fun WeatherIcon(sky: Sky, isDay: Boolean, size: Dp, moving: Boolean = true) {
     val drift by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2600), RepeatMode.Reverse), label = "drift")
     val fall by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "fall")
     val name = skyName(sky)
-    val sun = Color(0xFFF4D06F)
+    val sun = if (Palette.isLight) Color(0xFFD9861B) else Color(0xFFF4D06F)
     val moon = Palette.Sleep
-    val cloud = Palette.Ink
+    val cloud = if (Palette.isLight) Color(0xFF8A7A80) else Palette.Ink
     val grey = Palette.Muted
-    val rain = Color(0xFF8FD0F4)
+    val rain = if (Palette.isLight) Color(0xFF2B7FB0) else Color(0xFF8FD0F4)
     Canvas(Modifier.size(size, size * 0.9f).semantics { contentDescription = name }) {
         val u = this.size.width / 40f
         val t = if (moving) turn else 0f

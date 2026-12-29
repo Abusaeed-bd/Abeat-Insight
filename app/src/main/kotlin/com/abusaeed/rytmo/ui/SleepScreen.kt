@@ -10,11 +10,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.abusaeed.rytmo.background.Background
 import com.abusaeed.rytmo.background.Notices
 import com.abusaeed.rytmo.data.Settings
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,22 +23,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.DaySummary
@@ -46,6 +47,7 @@ import com.abusaeed.rytmo.domain.SleepAnalysis
 import com.abusaeed.rytmo.domain.SleepPartKind
 import com.abusaeed.rytmo.domain.Bedtime
 import com.abusaeed.rytmo.domain.SleepPlan
+import com.abusaeed.rytmo.domain.SleepScore
 import com.abusaeed.rytmo.domain.Sources
 import java.time.LocalDate
 import java.time.ZoneId
@@ -64,153 +66,149 @@ fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, op
         Rise(1) { Tonight(profile, tonightPlan(state, profile), tonightBed(state, profile), saveProfile) }
     } else {
         val score = SleepAnalysis.score(day, profile.sleepNeedMin)!!
-        Rise(0) { MoonCircle(asleep, profile.sleepNeedMin) }
-        val short = profile.sleepNeedMin - asleep
-        Text(
-            if (short >= 15) tr("${hm(short)} less than you need", "দরকারের চেয়ে ${hm(short)} কম")
-            else tr("About the sleep you need", "দরকার মতো ঘুম হয়েছে"),
-            Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-        )
-        Rise(1) { Tonight(profile, tonightPlan(state, profile), tonightBed(state, profile), saveProfile) }
-
         val stages = Sources.preferredSleep(state.today?.sleep.orEmpty()).flatMap { it.stages }
-        Rise(1) {
-            Panel {
-                Text(tr("Last night", "গত রাত"), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 23.sp)
+        Rise(0) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(hm(asleep), fontFamily = NumberFont, fontWeight = FontWeight.Light, fontSize = fixed(64.dp), lineHeight = fixed(66.dp), maxLines = 1, softWrap = false)
+                    val short = profile.sleepNeedMin - asleep
+                    Text(
+                        if (short >= 15) tr("${hm(short)} less than you need", "দরকারের চেয়ে ${hm(short)} কম")
+                        else tr("About the sleep you need", "দরকার মতো ঘুম হয়েছে"),
+                        fontSize = 16.sp,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    val color = if (score.score >= 80) Palette.Good else if (score.score >= 60) Palette.Warn else Palette.Bad
+                    Text("${score.score}", color = color, fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = 30.sp, lineHeight = 34.sp)
+                    Muted(tr("Sleep score", "ঘুমের স্কোর"))
+                }
+            }
+        }
+        Rise(1, Modifier.bleed()) {
+            if (stages.isNotEmpty()) {
+                Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
+            } else {
                 val bed = day.bedTime
                 val wake = day.wakeTime
-                if (bed != null && wake != null) Text("${clock(bed)} – ${clock(wake)}", color = Palette.Brand, fontSize = 14.sp)
-                if (stages.isNotEmpty()) Hypnogram(stages, tr("Sleep stages", "ঘুমের ধাপ"))
-                LocalPrefs.current.fast?.let { fast ->
-                    val spans = stages.filter { it.type != StageType.AWAKE }.map { Span(it.start, it.end) }
-                    if (spans.isNotEmpty()) {
-                        val (before, after) = fast.split(spans, date, zone)
-                        Line(tr("Asleep before sehri ended", "সেহরির শেষ সময়ের আগে ঘুম"), hm(before))
-                        Line(tr("Asleep after it", "তার পরে ঘুম"), hm(after))
-                    }
+                if (bed != null && wake != null) Muted("${clock(bed)} – ${clock(wake)}", Modifier.padding(horizontal = 20.dp))
+            }
+        }
+        LocalPrefs.current.fast?.let { fast ->
+            val spans = stages.filter { it.type != StageType.AWAKE }.map { Span(it.start, it.end) }
+            if (spans.isNotEmpty()) {
+                val (before, after) = fast.split(spans, date, zone)
+                Panel {
+                    Line(tr("Asleep before sehri ended", "সেহরির শেষ সময়ের আগে ঘুম"), hm(before))
+                    Line(tr("Asleep after it", "তার পরে ঘুম"), hm(after))
                 }
             }
         }
 
         Rise(2) {
-            val restful = day.deepMin?.let { deep -> day.remMin?.let { deep + it } }
-            FoldCard("sleep.stages", tr("Deep and REM", "Deep ও REM"), Glyph.SLEEP, Palette.Sleep, restful?.let { hm(it) }) {
-                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Stage("Deep", Palette.Deep, day.deepMin, history.mapNotNull { it.deepMin }, Modifier.weight(1f))
-                    Stage("REM", Palette.Rem, day.remMin, history.mapNotNull { it.remMin }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Stage("Light", Palette.Sleep, day.lightMin, history.mapNotNull { it.lightMin }, Modifier.weight(1f))
-                    Stage(tr("Awake", "জেগে"), Palette.Awake, day.awakeMin, history.mapNotNull { it.awakeMin }, Modifier.weight(1f))
-                }
-                }
-            }
-        }
-
-        Rise(3) {
-            FoldCard("sleep.score", tr("Sleep score (estimate)", "ঘুমের স্কোর (আনুমানিক)"), Glyph.SCORE, Palette.Sleep, "${score.score}", tint = null) {
-                ScorePart(tr("Hours against need", "দরকারের তুলনায় সময়"), score.duration, Palette.Sleep)
-                score.restorative?.let { ScorePart("Deep + REM", it, Palette.Rem) }
-                ScorePart(tr("Unbroken sleep", "না ভাঙা ঘুম"), score.continuity, Palette.Oxygen)
-                SleepAnalysis.biggestLoss(score)?.let { (part, points) ->
-                    val name = when (part) {
-                        SleepPartKind.DURATION -> tr("hours slept", "ঘুমের সময়")
-                        SleepPartKind.RESTORATIVE -> "deep + REM"
-                        SleepPartKind.CONTINUITY -> tr("broken sleep", "ভাঙা ঘুম")
-                    }
-                    Text(
-                        tr("Most points are lost on $name: $points.", "সবচেয়ে বেশি কাটা গেছে $name-এ: $points পয়েন্ট।"),
-                        Modifier.padding(top = 8.dp), fontSize = 14.sp,
-                    )
-                }
-                val regular = SleepAnalysis.consistency(date, state.days, zone)
-                if (regular != null) {
-                    ScorePart(tr("Regular timing (last 7 days)", "নিয়মিততা (গত ৭ দিন)"), regular, Palette.Brand)
-                } else {
-                    Muted(tr("Regularity appears after 4 nights in a week.", "সপ্তাহে ৪ রাত হলে নিয়মিততা দেখাবে।"))
-                }
-                SleepAnalysis.debt(date, state.days, profile.sleepNeedMin)?.let { (minutes, nights) ->
-                    Row(
-                        Modifier
-                            .padding(top = 10.dp)
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Palette.Warn.copy(alpha = 0.14f))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("Sleep owed", "ঘুমের ঘাটতি"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Muted(tr("over $nights recorded nights this week", "এই সপ্তাহের $nights রাতে"))
-                        }
-                        Text(hm(minutes), color = Palette.Warn, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
+            // Being awake is a tile of its own only on a night that had some.
+            val tiles = listOfNotNull(
+                Triple(tr("Deep", "গভীর"), StageType.DEEP, day.deepMin to history.mapNotNull { it.deepMin }),
+                Triple("REM", StageType.REM, day.remMin to history.mapNotNull { it.remMin }),
+                Triple(tr("Light", "হালকা"), StageType.LIGHT, day.lightMin to history.mapNotNull { it.lightMin }),
+                Triple(tr("Awake", "জেগে"), StageType.AWAKE, day.awakeMin to history.mapNotNull { it.awakeMin }).takeIf { (day.awakeMin ?: 0) > 0 },
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                tiles.chunked(if (tiles.size == 4) 2 else 3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { (name, type, numbers) -> Stage(name, stageColor(type), numbers.first, numbers.second, Modifier.weight(1f)) }
                     }
                 }
             }
         }
 
-        val from = day.bedTime
-        val to = day.wakeTime
-        if (from != null && to != null) {
-            Rise(4) {
-                FoldCard("sleep.night", tr("While you slept", "ঘুমের সময়"), Glyph.HEART, Palette.Heart, tint = null) {
-                    fun during(samples: List<Sample>) = Sources.preferred(samples)
-                        .filter { !it.time.isBefore(from) && !it.time.isAfter(to) }
-                        .map { it.time to it.value }
-                    val heartName = tr("Heart rate", "হার্ট রেট")
-                    val heart = during(state.recent.heartRate)
-                    Muted("$heartName (bpm)")
-                    if (heart.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
-                    else TimeChart(heart, from, to, listOf(50, 70, 90), Palette.Heart, heartName, unit = "bpm")
-                    val hrv = during(state.recent.hrv)
-                    Muted("HRV (ms)")
-                    if (hrv.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
-                    else TimeChart(hrv, from, to, listOf(20, 60, 100), Palette.Hrv, "HRV", unit = "ms")
-                }
+        Rise(3) { Tonight(profile, tonightPlan(state, profile), tonightBed(state, profile), saveProfile) }
+
+        Rise(4) {
+            FoldList {
+                ScoreFold(score, state, profile, date, zone)
+                OwedFold(state, profile, date)
+                NightFold(state, day)
             }
         }
     }
 }
 
-/** One stage tonight against your own usual range. */
 @Composable
-private fun Stage(name: String, color: Color, value: Int?, history: List<Int>, modifier: Modifier) {
-    val usual = SleepAnalysis.typical(history)
-    TintCard(color, modifier) {
-        Text(name, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(value?.let { hm(it) } ?: "—", fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1)
-        Canvas(Modifier.fillMaxWidth().height(14.dp)) {
-            val y = size.height / 2
-            val edge = 5.dp.toPx()
-            drawLine(Palette.Line, Offset(edge, y), Offset(size.width - edge, y), 5.dp.toPx(), StrokeCap.Round)
-            if (value != null && usual != null) {
-                val top = maxOf(usual.high, value.toDouble(), 1.0) * 1.15
-                fun x(v: Double) = edge + (v / top).toFloat() * (size.width - edge * 2)
-                drawLine(color.copy(alpha = 0.40f), Offset(x(usual.low), y), Offset(x(usual.high), y), 5.dp.toPx(), StrokeCap.Round)
-                drawCircle(color, edge, Offset(x(value.toDouble()), y))
+private fun ScoreFold(score: SleepScore, state: HomeState, profile: Profile, date: LocalDate, zone: ZoneId) {
+    FoldCard("sleep.score", tr("How the score is made", "স্কোর কীভাবে হয়"), first = true) {
+        ScorePart(tr("Hours against need", "দরকারের তুলনায় সময়"), score.duration, Palette.Sleep)
+        score.restorative?.let { ScorePart("Deep + REM", it, Palette.Rem) }
+        ScorePart(tr("Unbroken sleep", "না ভাঙা ঘুম"), score.continuity, Palette.Oxygen)
+        SleepAnalysis.biggestLoss(score)?.let { (part, points) ->
+            val name = when (part) {
+                SleepPartKind.DURATION -> tr("hours slept", "ঘুমের সময়")
+                SleepPartKind.RESTORATIVE -> "deep + REM"
+                SleepPartKind.CONTINUITY -> tr("broken sleep", "ভাঙা ঘুম")
             }
+            Text(
+                tr("Most points are lost on $name: $points.", "সবচেয়ে বেশি কাটা গেছে $name-এ: $points পয়েন্ট।"),
+                Modifier.padding(top = 8.dp), fontSize = 15.sp,
+            )
         }
+        val regular = SleepAnalysis.consistency(date, state.days, zone)
+        if (regular != null) {
+            ScorePart(tr("Regular timing (last 7 days)", "নিয়মিততা (গত ৭ দিন)"), regular, Palette.Brand)
+        } else {
+            Muted(tr("Regularity appears after 4 nights in a week.", "সপ্তাহে ৪ রাত হলে নিয়মিততা দেখাবে।"))
+        }
+        Muted(tr("The score is an estimate.", "স্কোরটা আনুমানিক।"), Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun OwedFold(state: HomeState, profile: Profile, date: LocalDate) {
+    val (minutes, nights) = SleepAnalysis.debt(date, state.days, profile.sleepNeedMin) ?: return
+    FoldCard("sleep.owed", tr("Sleep owed this week", "এই সপ্তাহের ঘুমের ঘাটতি"), hm(minutes)) {
         Muted(
-            usual?.let { tr("usual ${hm(it.low.roundToInt())} – ${hm(it.high.roundToInt())}", "সাধারণত ${hm(it.low.roundToInt())} – ${hm(it.high.roundToInt())}") }
-                ?: tr("usual range needs 5 nights", "স্বাভাবিক সীমার জন্য ৫ রাত লাগবে"),
+            tr(
+                "How much less than you need, over $nights recorded nights this week.",
+                "এই সপ্তাহের $nights রাতে দরকারের চেয়ে মোট যতটা কম ঘুম হয়েছে।",
+            ),
         )
     }
 }
 
-/** The night's length inside a large pane, under a moon. */
 @Composable
-private fun MoonCircle(asleep: Int, need: Int) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.size(250.dp).card(CircleShape, strong = true),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            ArtIcon(Glyph.SLEEP, Palette.Brand, 76.dp)
-            Text(hm(asleep), Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontSize = 42.sp, maxLines = 1)
-            Text(tr("of ${hm(need)} needed", "দরকার ${hm(need)}"), color = Palette.Muted, fontSize = 13.sp)
+private fun NightFold(state: HomeState, day: DaySummary) {
+    val from = day.bedTime ?: return
+    val to = day.wakeTime ?: return
+    FoldCard("sleep.night", tr("Heart rate and HRV asleep", "ঘুমের সময় হার্ট রেট ও HRV")) {
+        fun during(samples: List<Sample>) = Sources.preferred(samples)
+            .filter { !it.time.isBefore(from) && !it.time.isAfter(to) }
+            .map { it.time to it.value }
+        val heartName = tr("Heart rate", "হার্ট রেট")
+        val heart = during(state.recent.heartRate)
+        Muted("$heartName (bpm)")
+        if (heart.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
+        else TimeChart(heart, from, to, listOf(50, 70, 90), Palette.Heart, heartName, unit = "bpm")
+        val hrv = during(state.recent.hrv)
+        Muted("HRV (ms)")
+        if (hrv.isEmpty()) Muted(tr("No readings", "রিডিং নেই"))
+        else TimeChart(hrv, from, to, listOf(20, 60, 100), Palette.Hrv, "HRV", unit = "ms")
+    }
+}
+
+/** One stage against the middle of your own last four weeks. */
+@Composable
+private fun Stage(name: String, color: Color, value: Int?, history: List<Int>, modifier: Modifier) {
+    val usual = SleepAnalysis.typical(history)
+    Column(modifier.card().padding(horizontal = 13.dp, vertical = 11.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.size(9.dp).clip(CircleShape).background(color))
+            Text(name, color = Palette.Muted, fontSize = 14.sp, maxLines = 1)
         }
+        Text(value?.let { hm(it) } ?: "—", fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = fixed(22.dp), maxLines = 1, softWrap = false)
+        val middle = usual?.let { hm(((it.low + it.high) / 2).roundToInt()) }
+        Text(
+            middle?.let { tr("usual $it", "সাধারণত $it") } ?: tr("needs 5 nights", "৫ রাত লাগবে"),
+            color = Palette.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -251,16 +249,29 @@ private fun ScorePart(label: String, percent: Int, color: Color) {
     }
 }
 
+/** Tonight's bedtime in one line; opened, how it was worked out and what can be changed. */
 @Composable
 private fun Tonight(profile: Profile, plan: SleepPlan, bedtime: Bedtime, saveProfile: (Profile) -> Unit) {
     val context = LocalContext.current
     val bed = bedtime.at
-    TintCard(Palette.Sleep) {
-        CardHead(tr("Tonight", "আজ রাতে"), Glyph.CLOCK, Palette.Sleep)
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            Step(Glyph.WINDDOWN, Palette.Warn, clock(bed - 45), tr("Wind down", "প্রস্তুতি"), Modifier.weight(1f))
-            Step(Glyph.INBED, Palette.Sleep, clock(bed), tr("In bed", "বিছানায়"), Modifier.weight(1f))
-            Step(Glyph.WAKE, Palette.Brand, clock(profile.wakeAt), tr("Wake up ✎", "উঠবেন ✎"), Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TintCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Muted(tr("Tonight", "আজ রাতে"))
+                Text(tr("In bed by ${clock(bed)}", "${clock(bed)}-এ বিছানায়"), fontFamily = HeadingFont, fontWeight = FontWeight.Medium, fontSize = 21.sp, lineHeight = 27.sp)
+            }
+            OutlinedButton(
+                onClick = { open = !open },
+                modifier = Modifier.heightIn(min = 46.dp),
+                border = BorderStroke(1.5.dp, Palette.Brand),
+            ) { Text(if (open) tr("Close", "বন্ধ") else tr("Change", "বদলান"), color = Palette.Brand, fontSize = 15.sp) }
+        }
+        if (!open) return@TintCard
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Step(Glyph.WINDDOWN, clock(bed - 45), tr("Wind down", "প্রস্তুতি"), Modifier.weight(1f))
+            Step(Glyph.INBED, clock(bed), tr("In bed", "বিছানায়"), Modifier.weight(1f))
+            Step(Glyph.WAKE, clock(profile.wakeAt), tr("Wake up ✎", "উঠবেন ✎"), Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable {
                 TimePickerDialog(
                     context,
                     { _, hour, minute -> saveProfile(profile.copy(wakeAt = hour * 60 + minute)) },
@@ -270,6 +281,7 @@ private fun Tonight(profile: Profile, plan: SleepPlan, bedtime: Bedtime, savePro
                 ).show()
             })
         }
+        Muted(tr("Tap the wake time to change it.", "ওঠার সময় বদলাতে তাতে চাপুন।"))
         SleepParts(plan)
         val usual = bedtime.usual
         if (bedtime.isStep && usual != null) {
@@ -281,18 +293,15 @@ private fun Tonight(profile: Profile, plan: SleepPlan, bedtime: Bedtime, savePro
                 Modifier.padding(top = 6.dp),
             )
         }
-        Muted(tr("Tap the wake time to change it.", "ওঠার সময় বদলাতে তাতে চাপুন।"))
         BedReminder()
     }
 }
 
 @Composable
-private fun Step(art: Art, color: Color, time: String, label: String, modifier: Modifier) {
+private fun Step(art: Art, time: String, label: String, modifier: Modifier) {
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            ArtIcon(art, color, 26.dp)
-        }
-        Text(time, Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-        Text(label, color = Palette.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+        ArtIcon(art, Palette.Brand, 28.dp)
+        Text(time, Modifier.padding(top = 6.dp), fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1)
+        Text(label, color = Palette.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
     }
 }
