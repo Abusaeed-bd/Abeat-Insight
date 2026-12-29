@@ -47,7 +47,9 @@ import java.util.TimeZone
 import kotlin.math.sin
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ErrorCollector
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -68,6 +70,10 @@ class ScreensTest {
     private val source = Sources.KSTYLE
     private lateinit var zone: ZoneId
     private lateinit var today: LocalDate
+
+    /** Looks at every page before failing, so that one run tells all there is to mend. */
+    @get:Rule
+    val problems = ErrorCollector()
 
     @Before
     fun clock() {
@@ -166,7 +172,7 @@ class ScreensTest {
         File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val cut = cutShort(view)
         controller.pause().stop().destroy()
-        assertTrue("$name on ${view.width / 2}dp cuts: ${cut.joinToString(" | ")}", cut.isEmpty())
+        if (cut.isNotEmpty()) problems.addError(AssertionError("$name on ${view.width / 2}dp cuts: ${cut.joinToString(" | ")}"))
     }
 
     /** Every text on the page that does not fit where it stands. */
