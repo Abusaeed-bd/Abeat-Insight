@@ -22,6 +22,7 @@ import com.abusaeed.rytmo.domain.RawCodec
 import com.abusaeed.rytmo.domain.Recovery
 import com.abusaeed.rytmo.domain.RecoveryScore
 import com.abusaeed.rytmo.domain.Reminders
+import com.abusaeed.rytmo.domain.Bedtime
 import com.abusaeed.rytmo.domain.SleepPlan
 import com.abusaeed.rytmo.domain.VitalStatus
 import java.time.Duration
@@ -115,7 +116,9 @@ object Notices {
         val ending = if (minute >= 12 * 60) today else today.minusDays(1)
         val saved = RytmoDatabase.get(context).days().raw(ending.toString())?.let { RawCodec.decode(it.data) }
         val plan = SleepPlan.forNight(ending, days, settings.sleepNeedMin, saved?.sleep.orEmpty(), ZoneId.systemDefault())
-        val bedtime = settings.bedGoal.takeIf { it >= 0 } ?: Reminders.bedtime(settings.wakeAt, plan.total)
+        val bedtime = Bedtime.tonight(
+            ending, days, settings.wakeAt, plan.total, ZoneId.systemDefault(), settings.bedGoal.takeIf { it >= 0 },
+        ).at
         if (!Reminders.bedDue(minute, bedtime)) return
         val words = Language.wrap(context)
         val at = ZonedDateTime.now().withHour(bedtime / 60).withMinute(bedtime % 60)

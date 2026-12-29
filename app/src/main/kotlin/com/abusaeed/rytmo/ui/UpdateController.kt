@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.abusaeed.rytmo.data.AppUpdate
 import com.abusaeed.rytmo.data.NewVersion
+import com.abusaeed.rytmo.data.RefusedException
 import com.abusaeed.rytmo.data.Settings
 import com.abusaeed.rytmo.data.WrongFileException
 import java.io.IOException
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class UpdateProblem { NO_CONNECTION, WRONG_FILE, NO_INSTALLER }
+enum class UpdateProblem { NO_CONNECTION, REFUSED, UNREADABLE, WRONG_FILE, NO_INSTALLER }
 
 data class UpdateState(
     val version: String = "",
@@ -29,6 +30,8 @@ data class UpdateState(
     val percent: Int? = null,
     val ready: Boolean = false,
     val problem: UpdateProblem? = null,
+    /** GitHub's answer when the problem is [UpdateProblem.REFUSED]. */
+    val code: Int = 0,
 )
 
 /** Looks for a new version of the app, once a day by itself if that is on, and fetches it when asked. */
@@ -66,7 +69,8 @@ class UpdateController(context: Context, private val scope: CoroutineScope) {
                 throw e
             } catch (e: Exception) {
                 Log.w("Rytmo", "No answer about updates: ${e.javaClass.simpleName}")
-                mutable.update { it.copy(checking = false, problem = if (quiet) null else UpdateProblem.NO_CONNECTION) }
+                mutable.update { it.copy(checking = false) }
+                if (!quiet) tell(e)
             }
         }
     }
@@ -87,9 +91,19 @@ class UpdateController(context: Context, private val scope: CoroutineScope) {
             } catch (e: WrongFileException) {
                 mutable.update { it.copy(percent = null, problem = UpdateProblem.WRONG_FILE) }
             } catch (e: IOException) {
-                mutable.update { it.copy(percent = null, problem = UpdateProblem.NO_CONNECTION) }
+                mutable.update { it.copy(percent = null) }
+                tell(e)
             }
         }
+    }
+
+    private fun tell(e: Exception) {
+        val problem = when (e) {
+            is RefusedException -> UpdateProblem.REFUSED
+            is IOException -> UpdateProblem.NO_CONNECTION
+            else -> UpdateProblem.UNREADABLE
+        }
+        mutable.update { it.copy(problem = problem, code = (e as? RefusedException)?.code ?: 0) }
     }
 
     /** A file that has been installed is not kept. */

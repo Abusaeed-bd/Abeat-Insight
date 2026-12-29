@@ -44,6 +44,7 @@ import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Sample
 import com.abusaeed.rytmo.domain.SleepAnalysis
 import com.abusaeed.rytmo.domain.SleepPartKind
+import com.abusaeed.rytmo.domain.Bedtime
 import com.abusaeed.rytmo.domain.SleepPlan
 import com.abusaeed.rytmo.domain.Sources
 import java.time.LocalDate
@@ -60,7 +61,7 @@ fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, op
     val asleep = day?.asleepMin
     if (day == null || asleep == null) {
         Rise(0) { ReadNowCard(viewModel, state, openBand) }
-        Rise(1) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
+        Rise(1) { Tonight(profile, tonightPlan(state, profile), tonightBed(state, profile), saveProfile) }
     } else {
         val score = SleepAnalysis.score(day, profile.sleepNeedMin)!!
         Rise(0) { MoonCircle(asleep, profile.sleepNeedMin) }
@@ -70,7 +71,7 @@ fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, op
             else tr("About the sleep you need", "দরকার মতো ঘুম হয়েছে"),
             Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
         )
-        Rise(1) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
+        Rise(1) { Tonight(profile, tonightPlan(state, profile), tonightBed(state, profile), saveProfile) }
 
         val stages = Sources.preferredSleep(state.today?.sleep.orEmpty()).flatMap { it.stages }
         Rise(1) {
@@ -251,9 +252,9 @@ private fun ScorePart(label: String, percent: Int, color: Color) {
 }
 
 @Composable
-private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) -> Unit) {
+private fun Tonight(profile: Profile, plan: SleepPlan, bedtime: Bedtime, saveProfile: (Profile) -> Unit) {
     val context = LocalContext.current
-    val bed = profile.wakeAt - plan.total
+    val bed = bedtime.at
     TintCard(Palette.Sleep) {
         CardHead(tr("Tonight", "আজ রাতে"), Glyph.CLOCK, Palette.Sleep)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -270,6 +271,16 @@ private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) ->
             })
         }
         SleepParts(plan)
+        val usual = bedtime.usual
+        if (bedtime.isStep && usual != null) {
+            Muted(
+                tr(
+                    "You usually fall asleep about ${clock(usual)}. Half an hour earlier for now, then step by step toward ${clock(bedtime.goal)}.",
+                    "আপনি সাধারণত ${clock(usual)}-এর দিকে ঘুমান। আপাতত আধা ঘণ্টা আগে, তারপর ধীরে ধীরে ${clock(bedtime.goal)}-এর দিকে।",
+                ),
+                Modifier.padding(top = 6.dp),
+            )
+        }
         Muted(tr("Tap the wake time to change it.", "ওঠার সময় বদলাতে তাতে চাপুন।"))
         BedReminder()
     }

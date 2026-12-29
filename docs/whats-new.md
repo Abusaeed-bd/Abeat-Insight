@@ -1,9 +1,7 @@
-- Update the app from inside the app: Settings, App update
-- The first page fits one screen, and your whole name shows
-- Recovery is no longer called lower or higher from month to month, because it is measured against your own last 28 days
-- The hours under the heart rate graph are no longer cut off
+- Bedtime moves earlier a little at a time: half an hour before your usual time, not hours at once
+- Looking for updates now works on shared internet connections and with a VPN
+- If looking for updates does not work, the app says why
 ---
-- অ্যাপের ভেতর থেকেই আপডেট: Settings, অ্যাপ আপডেট
-- প্রথম পাতা এক স্ক্রিনে ধরে, পুরো নাম দেখা যায়
-- মাসে মাসে Recovery কম বা বেশি বলা বন্ধ, কারণ এটা নিজের শেষ ২৮ দিনের সাথে মাপা হয়
-- হার্ট রেটের গ্রাফের নিচের সময় আর কাটা পড়ে না
+- শোয়ার সময় ধীরে ধীরে এগোবে: একবারে কয়েক ঘণ্টা নয়, আপনার সাধারণ সময়ের আধা ঘণ্টা আগে
+- একই ইন্টারনেট ঠিকানা অনেকে ব্যবহার করলে বা VPN চালু থাকলেও এখন আপডেট দেখা যাবে
+- আপডেট দেখা না গেলে অ্যাপ কারণটা বলবে

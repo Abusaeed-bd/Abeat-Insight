@@ -81,7 +81,7 @@
     <string name="morning_outside">Outside your usual: %1$s. This is not a diagnosis.</string>
     <string name="morning_no_data">No data for last night yet. Open the app to read it.</string>
     <string name="bed_title">Time to wind down</string>
-    <string name="bed_text">Be asleep by %1$s to get the sleep you need.</string>
+    <string name="bed_text">Try to be in bed by %1$s.</string>
     <string name="trip_channel">Trip recording</string>
     <string name="trip_recording">Recording: %1$s</string>
     <string name="trip_stop">Stop</string>

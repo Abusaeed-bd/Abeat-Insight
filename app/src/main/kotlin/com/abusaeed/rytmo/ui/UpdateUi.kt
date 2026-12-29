@@ -70,6 +70,11 @@ fun UpdateSection(controller: UpdateController) {
             Text(
                 when (it) {
                     UpdateProblem.NO_CONNECTION -> tr("Could not reach GitHub. Check the internet and try again.", "GitHub-এ পৌঁছানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।")
+                    UpdateProblem.REFUSED -> tr(
+                        "GitHub is not answering this connection now (${state.code}). Try again later, or without a VPN if one is on.",
+                        "GitHub এই সংযোগে এখন উত্তর দিচ্ছে না (${state.code})। পরে চেষ্টা করুন, VPN চালু থাকলে বন্ধ করে দেখুন।",
+                    )
+                    UpdateProblem.UNREADABLE -> tr("GitHub’s answer could not be read. Try again later.", "GitHub-এর উত্তর পড়া যায়নি। পরে চেষ্টা করুন।")
                     UpdateProblem.WRONG_FILE -> tr("The file was not right, so it was thrown away. Nothing was changed.", "ফাইলটা ঠিক ছিল না, তাই ফেলে দেওয়া হয়েছে। কিছু বদলায়নি।")
                     UpdateProblem.NO_INSTALLER -> tr("Android’s installer did not open. Try again.", "Android-এর ইনস্টলার খোলেনি। আবার চেষ্টা করুন।")
                 },

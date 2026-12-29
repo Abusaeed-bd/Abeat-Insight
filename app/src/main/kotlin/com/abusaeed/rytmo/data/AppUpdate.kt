@@ -18,6 +18,9 @@ import org.json.JSONObject
 /** A newer version that can be fetched. [sha256] is what GitHub says the file's checksum is. */
 data class NewVersion(val name: String, val english: String, val bangla: String, val url: String, val size: Long, val sha256: String?)
 
+/** GitHub was reached, but answered with [code] instead of what was asked for. */
+class RefusedException(val code: Int) : IOException("answer $code")
+
 /** The file that arrived is not the app, not newer, or not signed with the same key. */
 class WrongFileException : Exception()
 
@@ -35,15 +38,32 @@ class AppUpdate(private val context: Context) {
 
     val current: String get() = installed.versionName.orEmpty()
 
-    /** The latest version if it is newer than this one, otherwise null. */
+    /**
+     * The latest version if it is newer than this one, otherwise null. A small file kept with the
+     * release is asked first. GitHub's API answers only 60 times an hour for one internet address,
+     * and with a VPN or a shared connection that address belongs to many people.
+     */
     suspend fun check(): NewVersion? = withContext(Dispatchers.IO) {
-        val connection = open(LATEST)
-        try {
-            when (connection.responseCode) {
-                200 -> parse(connection.inputStream.bufferedReader().use { it.readText() })?.takeIf { isNewer(it.name, current) }
-                404 -> null // Nothing has been released yet.
-                else -> throw IOException("answer ${connection.responseCode}")
+        val answer = try {
+            fetch(NOTE)
+        } catch (e: IOException) {
+            try {
+                fetch(API)
+            } catch (second: RefusedException) {
+                throw second
+            } catch (second: IOException) {
+                // Being refused says more than not getting through.
+                throw if (e is RefusedException) e else second
             }
+        }
+        parse(answer)?.takeIf { isNewer(it.name, current) }
+    }
+
+    private fun fetch(address: String): String {
+        val connection = open(address)
+        try {
+            if (connection.responseCode != 200) throw RefusedException(connection.responseCode)
+            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
@@ -56,7 +76,7 @@ class AppUpdate(private val context: Context) {
         val digest = MessageDigest.getInstance("SHA-256")
         val connection = open(version.url)
         try {
-            if (connection.responseCode != 200) throw IOException("answer ${connection.responseCode}")
+            if (connection.responseCode != 200) throw RefusedException(connection.responseCode)
             var done = 0L
             connection.inputStream.use { input ->
                 file.outputStream().use { output ->
@@ -117,12 +137,13 @@ class AppUpdate(private val context: Context) {
 
     companion object {
         private const val REPOSITORY = "Abusaeed-bd/Abeat-Insight"
-        private const val LATEST = "https://api.github.com/repos/$REPOSITORY/releases/latest"
+        private const val NOTE = "https://github.com/$REPOSITORY/releases/latest/download/version.json"
+        private const val API = "https://api.github.com/repos/$REPOSITORY/releases/latest"
         private const val FILES = "https://github.com/$REPOSITORY/releases/download/"
         private const val APK = "abeat-insight.apk"
         private const val MOST_BYTES = 400L * 1024 * 1024
 
-        /** Null if the release has no app file at the address where this app's files are. */
+        /** Reads a release as the API gives it; version.json is written in the same form. Null if it has no app file at the address where this app's files are. */
         fun parse(json: String): NewVersion? {
             val release = JSONObject(json)
             val assets = release.optJSONArray("assets") ?: return null

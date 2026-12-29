@@ -103,5 +103,10 @@ jobs:
             exit 0
           fi
           mv app-debug.apk abeat-insight.apk
-          gh release create "v$version" abeat-insight.apk --target "$GITHUB_SHA" --title "Abeat Insight $version" --notes-file docs/whats-new.md
+          # What the app reads to learn of this version, in the form GitHub's API gives a release.
+          jq -n --arg tag "v$version" --rawfile body docs/whats-new.md \
+            --argjson size "$(stat -c %s abeat-insight.apk)" --arg digest "sha256:$(sha256sum abeat-insight.apk | cut -d' ' -f1)" \
+            --arg url "https://github.com/Abusaeed-bd/Abeat-Insight/releases/download/v$version/abeat-insight.apk" \
+            '{tag_name: $tag, body: $body, assets: [{name: "abeat-insight.apk", size: $size, digest: $digest, browser_download_url: $url}]}' > version.json
+          gh release create "v$version" abeat-insight.apk version.json --target "$GITHUB_SHA" --title "Abeat Insight $version" --notes-file docs/whats-new.md
           echo "::notice::Released $version"

@@ -79,7 +79,7 @@
     <string name="morning_outside">আপনার স্বাভাবিকের বাইরে: %1$s। এটা রোগ নির্ণয় নয়।</string>
     <string name="morning_no_data">গত রাতের ডেটা এখনো নেই। পড়তে অ্যাপ খুলুন।</string>
     <string name="bed_title">ঘুমের প্রস্তুতি নিন</string>
-    <string name="bed_text">দরকার মতো ঘুমাতে %1$s-এর মধ্যে ঘুমিয়ে পড়ুন।</string>
+    <string name="bed_text">%1$s-এর মধ্যে শুয়ে পড়ার চেষ্টা করুন।</string>
     <string name="trip_channel">চলাফেরা রেকর্ড</string>
     <string name="trip_recording">রেকর্ড হচ্ছে: %1$s</string>
     <string name="trip_stop">থামান</string>

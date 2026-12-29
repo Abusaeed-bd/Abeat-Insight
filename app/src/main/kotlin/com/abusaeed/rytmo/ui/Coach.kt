@@ -4,9 +4,11 @@ import com.abusaeed.rytmo.domain.Recovery
 import androidx.compose.runtime.Composable
 import com.abusaeed.rytmo.domain.Advice
 import com.abusaeed.rytmo.domain.AdviceKind
+import com.abusaeed.rytmo.domain.Bedtime
 import com.abusaeed.rytmo.domain.Coach
 import com.abusaeed.rytmo.domain.Metric
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * The one thing worth saying under Today's headline: a safety warning if there is one, otherwise
@@ -22,11 +24,16 @@ fun todaysAdvice(state: HomeState, profile: Profile, notes: Notes, recovery: Rec
     if (advice != null) {
         return when {
             advice.kind != AdviceKind.EARLIER_BED -> adviceText(advice, "")
-            // Past midnight the bedtime for this night has gone by.
-            today != LocalDate.now() -> tr("It is late now. Try to get to sleep soon.", "অনেক রাত হয়ে গেছে। এখন ঘুমিয়ে পড়ার চেষ্টা করুন।")
             else -> {
-                val bed = clock(profile.wakeAt - tonightPlan(state, profile).total)
-                tr("Try to be in bed by $bed tonight.", "আজ $bed-এর মধ্যে বিছানায় যাওয়ার চেষ্টা করুন।")
+                val bed = tonightBed(state, profile)
+                val now = LocalTime.now()
+                val at = clock(bed.at)
+                when {
+                    today != LocalDate.now() && Bedtime.isPast(now.hour * 60 + now.minute, bed.at) ->
+                        tr("It is late now. Try to get to sleep soon.", "অনেক রাত হয়ে গেছে। এখন ঘুমিয়ে পড়ার চেষ্টা করুন।")
+                    bed.isStep -> tr("Try to be in bed by $at, a little earlier than usual.", "আজ $at-এর মধ্যে শুয়ে পড়ুন, অন্য দিনের চেয়ে একটু আগে।")
+                    else -> tr("Try to be in bed by $at tonight.", "আজ $at-এর মধ্যে বিছানায় যাওয়ার চেষ্টা করুন।")
+                }
             }
         }
     }

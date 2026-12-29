@@ -54,6 +54,52 @@ data class SleepPlan(val base: Int, val load: Int, val catchUp: Int, val nap: In
     }
 }
 
+/**
+ * When to be in bed tonight, in minutes of the day. [goal] gives all the sleep needed before the
+ * wake time. Someone who usually falls asleep much later is not sent there in one go: [at] is then
+ * half an hour before [usual], and moves on as the usual time does.
+ */
+data class Bedtime(val at: Int, val goal: Int, val usual: Int?) {
+    val isStep: Boolean get() = at != goal
+
+    companion object {
+        const val STEP = 30
+        const val MIN_NIGHTS = 5
+        private const val NIGHTS = 14L
+        private const val DAY = 1440
+        private const val NOON = 720
+
+        /** [day] is the day now ending; [chosen] is a bedtime the person picked, which is kept as it is. */
+        fun tonight(day: LocalDate, days: List<DaySummary>, wakeAt: Int, needMin: Int, zone: ZoneId, chosen: Int? = null): Bedtime {
+            val usual = usual(day, days, zone)
+            if (chosen != null) return Bedtime(chosen, chosen, usual)
+            val goal = Reminders.bedtime(wakeAt, needMin)
+            if (usual == null) return Bedtime(goal, goal, null)
+            // How much later than the goal, across midnight; negative when already earlier.
+            val later = (usual - goal + NOON).mod(DAY) - NOON
+            if (later <= STEP) return Bedtime(goal, goal, usual)
+            return Bedtime(((usual - STEP).mod(DAY)) / 5 * 5, goal, usual)
+        }
+
+        /** The middle bedtime of the last two weeks. */
+        fun usual(day: LocalDate, days: List<DaySummary>, zone: ZoneId): Int? {
+            val times = days
+                .filter { !it.date.isAfter(day) && it.date.isAfter(day.minusDays(NIGHTS)) }
+                .mapNotNull { it.bedTime }
+                // Counted from noon, so that 11 pm and 1 am lie next to each other.
+                .map { (it.atZone(zone).toLocalTime().toSecondOfDay() / 60 - NOON).mod(DAY) }
+                .sorted()
+            if (times.size < MIN_NIGHTS) return null
+            val middle = times.size / 2
+            val value = if (times.size % 2 == 1) times[middle] else (times[middle - 1] + times[middle]) / 2
+            return (value + NOON).mod(DAY)
+        }
+
+        /** Whether the clock has already passed [bedtime] this night. */
+        fun isPast(now: Int, bedtime: Int): Boolean = (now - NOON).mod(DAY) > (bedtime - NOON).mod(DAY)
+    }
+}
+
 /** How much load suits a day, from the person's own usual load and, if known, Recovery. */
 data class LoadTarget(val low: Double, val high: Double, val usual: Double, val fromRecovery: Boolean) {
     companion object {

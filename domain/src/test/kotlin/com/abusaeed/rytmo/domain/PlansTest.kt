@@ -43,6 +43,48 @@ class PlansTest {
         assertEquals(420, SleepPlan(480, 0, 0, 90).total)
     }
 
+    /** Fourteen nights that began at [minute] of the day, give or take ten minutes. */
+    private fun beds(minute: Int) = (0L..13).map { back ->
+        val date = today.minusDays(back)
+        val from = if (minute >= 720) date.minusDays(1) else date
+        val at = from.atStartOfDay().plusMinutes(minute + (back % 3 - 1) * 10)
+        DaySummary(date, asleepMin = 390, bedTime = at.toInstant(zone))
+    }
+
+    @Test
+    fun aLateSleeperIsMovedByHalfAnHour() {
+        // Asleep at 12:25 am, needing nine hours before 7 am: 11:55 pm for now, not 10 pm.
+        val bed = Bedtime.tonight(today, beds(25), 420, 540, zone)
+        assertEquals(23 * 60 + 55, bed.at)
+        assertEquals(22 * 60, bed.goal)
+        assertEquals(25, bed.usual)
+        assertTrue(bed.isStep)
+    }
+
+    @Test
+    fun theGoalIsUsedOnceItIsNear() {
+        assertEquals(22 * 60, Bedtime.tonight(today, beds(22 * 60 + 25), 420, 540, zone).at)
+        assertEquals(22 * 60, Bedtime.tonight(today, beds(21 * 60), 420, 540, zone).at)
+        assertEquals(22 * 60 + 5, Bedtime.tonight(today, beds(22 * 60 + 35), 420, 540, zone).at)
+        // Too few nights to know what is usual.
+        assertEquals(22 * 60, Bedtime.tonight(today, beds(25).take(4), 420, 540, zone).at)
+    }
+
+    @Test
+    fun aBedtimeThePersonPickedIsKept() {
+        val bed = Bedtime.tonight(today, beds(25), 420, 540, zone, chosen = 23 * 60)
+        assertEquals(23 * 60, bed.at)
+        assertTrue(!bed.isStep)
+    }
+
+    @Test
+    fun lateIsCountedAcrossMidnight() {
+        assertTrue(!Bedtime.isPast(5, 15))
+        assertTrue(Bedtime.isPast(20, 15))
+        assertTrue(Bedtime.isPast(5, 23 * 60 + 55))
+        assertTrue(!Bedtime.isPast(20 * 60, 23 * 60 + 55))
+    }
+
     @Test
     fun loadTargetFollowsRecoveryAndUsualLoad() {
         assertNull(LoadTarget.daily(today, history(5), 480))

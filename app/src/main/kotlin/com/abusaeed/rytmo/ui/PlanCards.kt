@@ -8,9 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abusaeed.rytmo.data.Settings
+import com.abusaeed.rytmo.domain.Bedtime
 import com.abusaeed.rytmo.domain.Load
 import com.abusaeed.rytmo.domain.LoadTarget
 import com.abusaeed.rytmo.domain.Resilience
@@ -23,6 +26,14 @@ import java.time.temporal.TemporalAdjusters
 /** Tonight's sleep need, the same for every screen. */
 fun tonightPlan(state: HomeState, profile: Profile): SleepPlan =
     SleepPlan.forNight(shownDay(state.days), state.days, profile.sleepNeedMin, state.recent.sleep, ZoneId.systemDefault())
+
+/** The same bedtime for Today, Sleep and the reminder. */
+@Composable
+fun tonightBed(state: HomeState, profile: Profile): Bedtime {
+    val context = LocalContext.current
+    val chosen = Settings(context).bedGoal.takeIf { it >= 0 }
+    return Bedtime.tonight(shownDay(state.days), state.days, profile.wakeAt, tonightPlan(state, profile).total, ZoneId.systemDefault(), chosen)
+}
 
 /** The parts of tonight's need; only the total on a day that changes nothing. */
 @Composable
