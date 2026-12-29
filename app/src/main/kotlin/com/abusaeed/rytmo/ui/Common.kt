@@ -87,6 +87,7 @@ fun Line(label: String, value: String, sub: String? = null, color: Color = Local
 @Composable
 fun hm(minutes: Int): String =
     if (minutes in 0..59) tr("${minutes}m", "${minutes}মি")
+    else if (minutes > 0 && minutes % 60 == 0) tr("${minutes / 60}h", "${minutes / 60}ঘ")
     else tr("${minutes / 60}h ${minutes % 60}m", "${minutes / 60}ঘ ${minutes % 60}মি")
 
 private val CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
@@ -104,6 +105,7 @@ fun appName(source: String): String = when (source) {
     Sources.KSTYLE -> "Kstyle OS"
     Biokoop.SOURCE -> "BioKoop band"
     Sources.GOOGLE_FIT -> "Google Fit"
+    "com.yingsheng.hayloufun" -> "Haylou Fun"
     "android" -> "Phone"
     else -> if (source.startsWith("com.android.healthconnect.phone")) "Phone" else source
 }

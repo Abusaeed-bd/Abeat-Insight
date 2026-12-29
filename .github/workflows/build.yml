@@ -77,3 +77,31 @@ jobs:
         if: failure() && hashFiles('lint.log') != ''
         run: |
           cat app/build/reports/lint-results-debug.txt 2>/dev/null | grep -E 'Error:' | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+
+  # A version that passed everything is offered to the app itself. Only this job may write, and it
+  # runs no code from the project. A version that is out already is left as it is.
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rytmo-debug-apk
+      - name: Release the new version
+        run: |
+          version=$(sed -n 's/.*versionName = "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::notice::Version $version is out already"
+            exit 0
+          fi
+          mv app-debug.apk abeat-insight.apk
+          gh release create "v$version" abeat-insight.apk --target "$GITHUB_SHA" --title "Abeat Insight $version" --notes-file docs/whats-new.md
+          echo "::notice::Released $version"

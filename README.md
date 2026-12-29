@@ -17,7 +17,10 @@ Android app that reads data from the Kieslect BioKoop tracker (through Kstyle OS
 Not a medical device. It does not diagnose anything.
 
 ## Get the APK
-Open **Actions → Build APK → latest run → Artifacts → rytmo-debug-apk**.
+Open **Releases → latest → abeat-insight.apk**. After that the app updates itself: Settings, App update.
+
+Every push to `main` with a new `versionName` becomes a release once all tests pass. Its notes come from
+`docs/whats-new.md`: English, a line with `---`, then Bangla.
 
 The signing key is kept in the Actions cache, so a new build installs over the old one. If the cache expires (about a week without builds), uninstall the old build first; the history is re-read from Health Connect.
 

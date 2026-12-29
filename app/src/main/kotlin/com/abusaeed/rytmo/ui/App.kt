@@ -237,6 +237,10 @@ private fun Screens(
                                 when (tab) {
                                     Tab.TODAY -> TodayScreen(
                                         state, profile, notes, privacy, viewModel, { tab = it }, { page = Page.BAND },
+                                        openUpdate = {
+                                            part = SettingsPart.UPDATE
+                                            page = Page.SETTINGS
+                                        },
                                     ) {
                                         insight = InsightsView.REPORT
                                         tab = Tab.INSIGHTS

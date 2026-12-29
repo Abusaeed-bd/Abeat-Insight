@@ -24,10 +24,9 @@ import java.time.temporal.TemporalAdjusters
 fun tonightPlan(state: HomeState, profile: Profile): SleepPlan =
     SleepPlan.forNight(shownDay(state.days), state.days, profile.sleepNeedMin, state.recent.sleep, ZoneId.systemDefault())
 
-/** The parts of tonight's need; nothing to show on a day that changes nothing. */
+/** The parts of tonight's need; only the total on a day that changes nothing. */
 @Composable
 fun SleepParts(plan: SleepPlan) {
-    if (plan.total == plan.base && plan.load == 0 && plan.catchUp == 0 && plan.nap == 0) return
     @Composable
     fun part(label: String, value: String, color: Color = Palette.Ink) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
@@ -35,11 +34,11 @@ fun SleepParts(plan: SleepPlan) {
             Text(value, color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
     }
-    part(tr("Usual need", "সাধারণ দরকার"), hm(plan.base))
+    if (plan.load > 0 || plan.catchUp > 0 || plan.nap > 0) part(tr("Usual need", "সাধারণ দরকার"), hm(plan.base))
     if (plan.load > 0) part(tr("Today's load", "আজকের লোড"), "+ ${hm(plan.load)}", Palette.MoveDeep)
     if (plan.catchUp > 0) part(tr("Sleep owed", "ঘুমের ঘাটতি"), "+ ${hm(plan.catchUp)}", Palette.Warn)
     if (plan.nap > 0) part(tr("Nap", "দিনের ঘুম"), "− ${hm(plan.nap)}", Palette.Brand)
-    part(tr("Tonight", "আজ রাতে"), hm(plan.total), Palette.Sleep)
+    part(tr("Sleep to aim for", "যতটা ঘুম দরকার"), hm(plan.total), Palette.Sleep)
 }
 
 /** The week's load against its goal; today's own load and goal are at the top of the page. */

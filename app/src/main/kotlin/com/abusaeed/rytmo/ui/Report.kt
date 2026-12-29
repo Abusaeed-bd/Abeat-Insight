@@ -63,7 +63,7 @@ fun ReportCard(days: List<DaySummary>, profile: Profile) {
             listOf(
                 measureName(change.measure),
                 change.now?.let { measureValue(change.measure, it) } ?: "—",
-                change.before?.let { measureValue(change.measure, it) } ?: "—",
+                change.before?.takeIf { change.comparable }?.let { measureValue(change.measure, it) } ?: "—",
             )
         }
 

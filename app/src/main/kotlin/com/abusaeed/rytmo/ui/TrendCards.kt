@@ -71,7 +71,7 @@ fun DriftCard(days: List<DaySummary>) {
             )
         }
         if (open) {
-            Muted(tr("The last 7 days against the 4 weeks before.", "শেষ ৭ দিন, আগের ৪ সপ্তাহের তুলনায়।"), Modifier.padding(top = 8.dp))
+            Muted(tr("The average of the last 7 days against the 4 weeks before. One night can still be normal.", "শেষ ৭ দিনের গড়, আগের ৪ সপ্তাহের তুলনায়। কোনো এক রাত স্বাভাবিকও হতে পারে।"), Modifier.padding(top = 8.dp))
             if (!several) {
                 Muted(tr("This is only a change in your numbers, not a sign of any illness by itself.", "এটা শুধু আপনার সংখ্যার পরিবর্তন, নিজে থেকে কোনো রোগের লক্ষণ নয়।"))
             }
@@ -82,10 +82,10 @@ fun DriftCard(days: List<DaySummary>) {
 @Composable
 private fun DriftLine(drift: Drift) {
     val (name, values) = when (drift.measure) {
-        DriftMeasure.SLEEP_HR -> tr("Sleeping heart rate is up", "ঘুমের হার্ট রেট বেড়েছে") to "${drift.usual.roundToInt()} → ${drift.recent.roundToInt()} bpm"
-        DriftMeasure.HRV -> tr("HRV is down", "HRV কমেছে") to "${drift.usual.roundToInt()} → ${drift.recent.roundToInt()} ms"
-        DriftMeasure.SLEEP -> tr("Sleep is shorter", "ঘুম কমেছে") to "${hm(drift.usual.roundToInt())} → ${hm(drift.recent.roundToInt())}"
-        DriftMeasure.STEPS -> tr("Walking less", "হাঁটা কমেছে") to "${number(drift.usual.toLong())} → ${number(drift.recent.toLong())}"
+        DriftMeasure.SLEEP_HR -> tr("Sleeping HR up this week", "সপ্তাহে ঘুমের হার্ট রেট বেড়েছে") to "${drift.usual.roundToInt()} → ${drift.recent.roundToInt()}"
+        DriftMeasure.HRV -> tr("HRV down this week", "সপ্তাহে HRV কমেছে") to "${drift.usual.roundToInt()} → ${drift.recent.roundToInt()}"
+        DriftMeasure.SLEEP -> tr("Less sleep this week", "সপ্তাহে ঘুম কমেছে") to "${hm(drift.usual.roundToInt())} → ${hm(drift.recent.roundToInt())}"
+        DriftMeasure.STEPS -> tr("Fewer steps this week", "সপ্তাহে হাঁটা কমেছে") to "${number(drift.usual.toLong())} → ${number(drift.recent.toLong())}"
     }
     Line(name, values)
 }

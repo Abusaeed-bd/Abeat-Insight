@@ -77,7 +77,9 @@ fun Greeting(name: String, onProfile: () -> Unit, trailing: @Composable () -> Un
             Text("$hello ${DAY.format(LocalDay.current)}", color = Palette.Muted, fontSize = 13.sp)
             Text(
                 name.ifBlank { "Abeat" },
-                fontFamily = HeadingFont, fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 32.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.Bold,
+                // A longer name is written smaller so that it stays whole beside the weather.
+                fontSize = if (name.length > 12) 20.sp else 25.sp, lineHeight = 32.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

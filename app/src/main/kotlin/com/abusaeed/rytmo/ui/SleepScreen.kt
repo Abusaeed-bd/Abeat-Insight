@@ -66,8 +66,8 @@ fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, op
         Rise(0) { MoonCircle(asleep, profile.sleepNeedMin) }
         val short = profile.sleepNeedMin - asleep
         Text(
-            if (short >= 15) tr("${hm(short)} less than you need. Score ${score.score} (estimate).", "দরকারের চেয়ে ${hm(short)} কম। স্কোর ${score.score} (আনুমানিক)।")
-            else tr("About the sleep you need. Score ${score.score} (estimate).", "দরকার মতো ঘুম হয়েছে। স্কোর ${score.score} (আনুমানিক)।"),
+            if (short >= 15) tr("${hm(short)} less than you need", "দরকারের চেয়ে ${hm(short)} কম")
+            else tr("About the sleep you need", "দরকার মতো ঘুম হয়েছে"),
             Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
         )
         Rise(1) { Tonight(profile, tonightPlan(state, profile), saveProfile) }
@@ -108,7 +108,7 @@ fun SleepScreen(state: HomeState, profile: Profile, viewModel: HomeViewModel, op
         }
 
         Rise(3) {
-            FoldCard("sleep.score", tr("What made the score", "স্কোরের অংশ"), Glyph.SCORE, Palette.Sleep, "${score.score}", tint = null) {
+            FoldCard("sleep.score", tr("Sleep score (estimate)", "ঘুমের স্কোর (আনুমানিক)"), Glyph.SCORE, Palette.Sleep, "${score.score}", tint = null) {
                 ScorePart(tr("Hours against need", "দরকারের তুলনায় সময়"), score.duration, Palette.Sleep)
                 score.restorative?.let { ScorePart("Deep + REM", it, Palette.Rem) }
                 ScorePart(tr("Unbroken sleep", "না ভাঙা ঘুম"), score.continuity, Palette.Oxygen)
@@ -270,7 +270,7 @@ private fun Tonight(profile: Profile, plan: SleepPlan, saveProfile: (Profile) ->
             })
         }
         SleepParts(plan)
-        Muted(tr("For ${hm(plan.total)} of sleep. Tap the wake time to change it.", "${hm(plan.total)} ঘুমের জন্য। ওঠার সময় বদলাতে তাতে চাপুন।"))
+        Muted(tr("Tap the wake time to change it.", "ওঠার সময় বদলাতে তাতে চাপুন।"))
         BedReminder()
     }
 }

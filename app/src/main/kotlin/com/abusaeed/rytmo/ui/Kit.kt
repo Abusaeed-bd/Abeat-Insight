@@ -83,9 +83,9 @@ fun CardHead(title: String, art: Art, color: Color, trailing: @Composable () -> 
 /** A large number with its unit beside it. */
 @Composable
 fun BigValue(value: String, unit: String = "", color: Color = Palette.Ink, size: Int = 30) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(value, color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, maxLines = 1)
-        if (unit.isNotEmpty()) Text(" $unit", Modifier.padding(bottom = (size / 7).dp), color = Palette.Muted, fontSize = 14.sp)
+    Row {
+        Text(value, Modifier.alignByBaseline(), color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, maxLines = 1)
+        if (unit.isNotEmpty()) Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = 14.sp)
     }
 }
 

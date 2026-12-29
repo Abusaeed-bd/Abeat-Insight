@@ -103,7 +103,7 @@ private fun WeatherChip(state: WeatherState, onClick: () -> Unit) {
     val air = state.now?.airIndex?.let { Weather.air(it) }
     val poorAir = air != null && air >= AirLevel.SENSITIVE
     Column(
-        Modifier.heightIn(min = 48.dp).widthIn(max = 120.dp).clickable(role = Role.Button, onClick = onClick),
+        Modifier.heightIn(min = 48.dp).widthIn(max = 92.dp).clickable(role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.Center,
     ) {

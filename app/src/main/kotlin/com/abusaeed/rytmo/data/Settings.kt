@@ -146,6 +146,20 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("introSeen", false)
         set(value) = prefs.edit().putBoolean("introSeen", value).apply()
 
+    /** Whether the app looks for a new version of itself once a day. */
+    var updateCheck: Boolean
+        get() = prefs.getBoolean("updateCheck", true)
+        set(value) = prefs.edit().putBoolean("updateCheck", value).apply()
+
+    var updateCheckedAt: Long
+        get() = prefs.getLong("updateCheckedAt", 0)
+        set(value) = prefs.edit().putLong("updateCheckedAt", value).apply()
+
+    /** Whether the last look found a newer version. */
+    var updateFound: Boolean
+        get() = prefs.getBoolean("updateFound", false)
+        set(value) = prefs.edit().putBoolean("updateFound", value).apply()
+
     /** The band chosen for direct reading. Empty until one is chosen. */
     var bandAddress: String
         get() = prefs.getString("bandAddress", "").orEmpty()

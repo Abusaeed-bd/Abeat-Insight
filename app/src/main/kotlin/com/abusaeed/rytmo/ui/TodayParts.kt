@@ -133,7 +133,8 @@ fun SmallCard(
         Text(title, color = Palette.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row {
             Text(value, Modifier.alignByBaseline(), fontFamily = NumberFont, fontSize = 24.sp, maxLines = 1)
-            if (unit.isNotEmpty()) Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = 12.sp, maxLines = 1)
+            // Written even when empty, so that every card is equally tall.
+            Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = 12.sp, maxLines = 1)
         }
         Text(sub, color = Palette.Brand, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

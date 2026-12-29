@@ -54,6 +54,7 @@ fun TodayScreen(
     viewModel: HomeViewModel,
     open: (Tab) -> Unit,
     openBand: () -> Unit,
+    openUpdate: () -> Unit,
     openReport: () -> Unit,
 ) {
     val date = LocalDay.current
@@ -111,6 +112,7 @@ fun TodayScreen(
     }
 
     if (asleep == null || heart.isEmpty()) ReadNowCard(viewModel, state, openBand)
+    UpdateLine(viewModel.updates, openUpdate)
 
     if (privacy.backupTooBig) {
         Panel {
@@ -166,7 +168,6 @@ fun TodayScreen(
     val oxygen = latestOxygen?.value ?: day?.spo2
     val none = tr("No reading", "রিডিং নেই")
 
-    Heading(tr("Today", "আজ"))
     CardRow {
         Rise(3, Modifier.weight(1f)) {
             SmallCard(

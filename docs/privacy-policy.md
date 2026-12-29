@@ -20,7 +20,9 @@ All of it is kept on your phone. The app also keeps, only on the phone and out o
 a copy of its database from before the latest updates, and a report of where the code stopped if
 the app ever crashed (no health data). You send that report only if you choose to.
 
-## What leaves the phone, and only if you use the feature
+## What leaves the phone
+
+Only if you use the feature; the look for updates is the one thing that is on from the start.
 
 - **Weather:** a rounded location, or the city you type, goes to Open-Meteo (open-meteo.com) to
   get the forecast and air quality.
@@ -28,6 +30,9 @@ the app ever crashed (no health data). You send that report only if you choose t
   Google's Gemini API using your own API key. Google's terms for that API apply.
 - **Google sign-in:** Google Play services gives the app your name and email address. They are
   kept on the phone.
+- **App updates:** once a day, and when you ask, the app looks at its page on GitHub for a new
+  version. GitHub sees your internet address, as with any website, and nothing about you or your
+  health. You can switch the daily look off. Nothing is installed until you agree.
 - **AI coach model:** the model file is downloaded from Hugging Face. The coach then runs on the
   phone; your questions and data are not sent anywhere.
 - **Android backup:** if you switch cloud backup on, Android copies the app's data to your own

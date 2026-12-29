@@ -299,9 +299,9 @@ fun HourlyRange(hours: List<HourHeartRate>, description: String) {
         val left = 28.dp.toPx()
         picked = ((at.x - left) / (size.width - left) * 24).toInt().coerceIn(0, 23)
     }
-    Canvas(Modifier.fillMaxWidth().height(140.dp).then(touched).semantics { contentDescription = description }) {
+    Canvas(Modifier.fillMaxWidth().height(148.dp).then(touched).semantics { contentDescription = description }) {
         val left = 28.dp.toPx()
-        val bottom = size.height - 16.dp.toPx()
+        val bottom = size.height - 24.dp.toPx()
         val top = 6.dp.toPx()
         val high = maxOf(130, hours.maxOfOrNull { it.max } ?: 0)
         fun y(bpm: Int) = bottom - (bpm.coerceIn(40, high) - 40f) / (high - 40f) * (bottom - top)

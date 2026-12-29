@@ -151,6 +151,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val weather = WeatherController(application, viewModelScope)
+    val updates = UpdateController(application, viewModelScope)
 
     val coach = CoachController(application, viewModelScope)
 

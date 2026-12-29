@@ -25,7 +25,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- The weather, a food photo the person chooses to send, and fetching the AI coach's model. All are off until asked for; health data is never sent. -->
+    <!-- The weather, a food photo the person chooses to send, and fetching the AI coach's model, all off until asked for; and looking for a new version of the app, which can be switched off. Health data is never sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -46,6 +46,10 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- Finding a heart rate sensor of another maker. Asked for only on that screen. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+
+    <!-- Handing a new version of this app to Android's installer, after the person taps Update.
+         To be taken out of a build for Google Play, which updates apps itself. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:ignore="RequestInstallPackagesPolicy" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
@@ -108,7 +112,7 @@
                 android:resource="@xml/summary_widget_info" />
         </receiver>
 
-        <!-- Lets the camera write the one photo of food it is asked for. -->
+        <!-- Lets the camera write the one photo of food it is asked for, and the installer read a new version. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.photos"

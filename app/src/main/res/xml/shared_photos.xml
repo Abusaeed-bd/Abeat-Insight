@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The only thing another app may write to: the photo the camera takes of food. -->
+<!-- The photo the camera takes of food, and a new version of the app for Android's installer to read. -->
 <paths>
+    <cache-path name="update" path="update/" />
     <cache-path name="food" path="food/" />
 </paths>

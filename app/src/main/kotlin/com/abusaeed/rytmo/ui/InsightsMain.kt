@@ -170,7 +170,9 @@ private fun ChangeRow(change: Change, length: Int, onClick: () -> Unit) {
             Text(measureName(change.measure), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             val before = change.before
             Muted(
-                if (before == null) {
+                if (!change.comparable) {
+                    tr("against your own 28 days, so not by month", "নিজের ২৮ দিনের সাথে মাপা, তাই মাসে মাসে মেলে না")
+                } else if (before == null) {
                     tr(
                         "before: ${change.beforeDays} of ${Compare.minimum(length)} days needed",
                         "আগে: ${Compare.minimum(length)} দিন লাগে, আছে ${change.beforeDays}",

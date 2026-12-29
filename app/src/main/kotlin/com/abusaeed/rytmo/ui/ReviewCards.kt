@@ -70,7 +70,8 @@ fun measureValue(measure: Measure, value: Double): String = when (measure) {
     Measure.HRV -> "${value.roundToInt()} ms"
     Measure.SLEEP_HR -> "${value.roundToInt()} bpm"
     Measure.LOAD -> decimal(value)
-    Measure.RECOVERY, Measure.STEPS -> "${value.roundToInt()}"
+    Measure.RECOVERY -> "${value.roundToInt()}"
+    Measure.STEPS -> number(value.toLong())
 }
 
 private fun scoreColor(score: Int): Color = when {

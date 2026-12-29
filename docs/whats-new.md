@@ -1,0 +1,9 @@
+- Update the app from inside the app: Settings, App update
+- The first page fits one screen, and your whole name shows
+- Recovery is no longer called lower or higher from month to month, because it is measured against your own last 28 days
+- The hours under the heart rate graph are no longer cut off
+---
+- অ্যাপের ভেতর থেকেই আপডেট: Settings, অ্যাপ আপডেট
+- প্রথম পাতা এক স্ক্রিনে ধরে, পুরো নাম দেখা যায়
+- মাসে মাসে Recovery কম বা বেশি বলা বন্ধ, কারণ এটা নিজের শেষ ২৮ দিনের সাথে মাপা হয়
+- হার্ট রেটের গ্রাফের নিচের সময় আর কাটা পড়ে না

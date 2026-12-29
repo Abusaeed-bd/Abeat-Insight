@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** The parts of Settings. [MENU] is the short list that opens the others. */
-enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY, RAMADAN, SENSOR }
+enum class SettingsPart { MENU, DATA, LOOK, UNITS, AUTOMATIC, QUESTIONS, WEATHER, BACKUP, PRIVACY, RAMADAN, SENSOR, UPDATE }
 
 @Composable
 private fun partName(part: SettingsPart) = when (part) {
@@ -55,6 +54,7 @@ private fun partName(part: SettingsPart) = when (part) {
     SettingsPart.RAMADAN -> tr("Ramadan mode", "রমজান মোড")
     SettingsPart.SENSOR -> tr("Other heart rate sensor", "অন্য হার্ট রেট সেন্সর")
     SettingsPart.BACKUP -> tr("Backup", "Backup")
+    SettingsPart.UPDATE -> tr("App update", "অ্যাপ আপডেট")
     SettingsPart.PRIVACY -> tr("Privacy and data", "গোপনীয়তা ও ডেটা")
 }
 
@@ -89,6 +89,7 @@ fun SettingsScreen(
         SettingsPart.WEATHER -> WeatherChoices(viewModel)
         SettingsPart.RAMADAN -> RamadanChoices(viewModel)
         SettingsPart.SENSOR -> SensorScreen()
+        SettingsPart.UPDATE -> UpdateSection(viewModel.updates)
         SettingsPart.BACKUP -> BackupSection(privacy, viewModel)
         SettingsPart.PRIVACY -> PrivacySection(privacy, viewModel)
     }
@@ -186,6 +187,7 @@ private fun Menu(
                 !privacy.cloudBackup -> tr("Google backup off", "Google backup বন্ধ")
                 privacy.lastBackup == 0L -> tr("Google account, none taken yet", "Google account, এখনো হয়নি")
                 else -> Instant.ofEpochMilli(privacy.lastBackup).atZone(ZoneId.systemDefault()).toLocalDate()
+                    .let { java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH).format(it) }
                     .let { tr("Google account, last $it", "Google account, শেষ $it") }
             },
             onClick = { onPart(SettingsPart.BACKUP) }, icon = Glyph.SAVE, tint = Palette.Oxygen,
@@ -195,10 +197,13 @@ private fun Menu(
             partName(SettingsPart.PRIVACY), sub = tr("App lock, screenshots, delete", "অ্যাপ লক, screenshot, মোছা"),
             onClick = { onPart(SettingsPart.PRIVACY) }, icon = Glyph.LOCK, tint = Palette.Sleep,
         )
+        Divide()
+        val update by viewModel.updates.state.collectAsStateWithLifecycle()
+        SettingRow(
+            partName(SettingsPart.UPDATE), sub = updateSummary(update),
+            onClick = { onPart(SettingsPart.UPDATE) }, icon = Glyph.SYNC, tint = Palette.Brand,
+        )
     }
-
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-    Muted("Abeat Insight $version", Modifier.fillMaxWidth().wrapContentWidth())
 }
 
 /** Which subjects the coach may ask about, and the bedtime picked in one of its questions. */

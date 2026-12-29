@@ -125,4 +125,20 @@ class ReviewTest {
         assertEquals(4, daily.count { it.second != null })
         assertEquals(today.minusDays(1), Compare.daily(today, days, Measure.STEPS, 7, 480).last().first)
     }
+
+    @Test
+    fun recoveryIsComparedByWeekButNotByMonth() {
+        // A steady body for two months, then a month with a slightly faster heart that stays there.
+        val days = (0L..95).map { back ->
+            val heart = (if (back < 30) 66.0 else 64.0) + if (back % 2 == 0L) 1.0 else -1.0
+            DaySummary(today.minusDays(back), asleepMin = 384, hrvMs = 47.0 + (back % 3), sleepHr = heart)
+        }
+        fun recovery(length: Int) = Compare.windows(today, days, length, 480).first { it.measure == Measure.RECOVERY }
+        assertEquals(null, Compare.direction(recovery(30)))
+        assertEquals(null, Compare.direction(recovery(90)))
+        assertTrue(recovery(30).now != null)
+        assertTrue(Compare.direction(recovery(7)) != null)
+        val heart = Compare.windows(today, days, 30, 480).first { it.measure == Measure.SLEEP_HR }
+        assertEquals(1, Compare.direction(heart))
+    }
 }

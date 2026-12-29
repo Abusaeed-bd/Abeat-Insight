@@ -25,9 +25,18 @@ private fun median(values: List<Double>): Double {
 }
 
 /** One measure over a stretch of days and over the equally long stretch before it. */
-data class Change(val measure: Measure, val now: Double?, val before: Double?, val nowDays: Int, val beforeDays: Int)
+data class Change(val measure: Measure, val now: Double?, val before: Double?, val nowDays: Int, val beforeDays: Int,
+    /** False when the two averages are not on the same scale, so neither is higher or lower. */
+    val comparable: Boolean = true,
+)
 
 object Compare {
+    /**
+     * Recovery measures each night against the 28 days before it. Over a week that yardstick hardly
+     * moves; over a month it does, and the same body can then give 68 one month and 51 the next.
+     */
+    fun comparable(what: Measure, length: Int) = what != Measure.RECOVERY || length <= 7
+
     /** A quarter of the stretch, and never fewer than 7 days, must have data to give an average; 4 of one week. */
     fun minimum(length: Int) = if (length <= 7) 4 else maxOf(7, length / 4)
 
@@ -36,6 +45,7 @@ object Compare {
      * to mean anything, and null if either side has too few days.
      */
     fun direction(change: Change): Int? {
+        if (!change.comparable) return null
         val now = change.now ?: return null
         val before = change.before ?: return null
         val enough = when (change.measure) {
@@ -75,7 +85,7 @@ object Compare {
             val now = values(end)
             val before = values(end.minusDays(length.toLong()))
             fun average(list: List<Double>) = if (list.size >= minimum(length)) list.average() else null
-            Change(what, average(now), average(before), now.size, before.size)
+            Change(what, average(now), average(before), now.size, before.size, comparable(what, length))
         }
 }
 
