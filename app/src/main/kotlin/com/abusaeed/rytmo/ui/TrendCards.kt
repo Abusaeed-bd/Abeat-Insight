@@ -32,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abusaeed.rytmo.domain.DaySummary
 import com.abusaeed.rytmo.domain.Drift
 import com.abusaeed.rytmo.domain.DriftMeasure
-import com.abusaeed.rytmo.domain.Drifts
 import com.abusaeed.rytmo.domain.Measure
 import com.abusaeed.rytmo.domain.MonthStats
 import com.abusaeed.rytmo.domain.Months
@@ -44,13 +43,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Slow changes over the last week; nothing is shown when nothing has moved. One change is a single
- * line that opens. When several move together the advice to rest or see a doctor always shows.
+ * Slow changes over the last week, [found] by [com.abusaeed.rytmo.domain.Drifts]. It opens to say how
+ * they were found. When several move together the advice to rest or see a doctor always shows.
  */
 @Composable
-fun DriftCard(days: List<DaySummary>) {
-    val today = LocalDay.current
-    val found = remember(days, today) { Drifts.of(today, days) }
+fun DriftCard(found: List<Drift>) {
     if (found.isEmpty()) return
     val several = found.size > 1
     var open by rememberSaveable { mutableStateOf(false) }
@@ -62,7 +59,7 @@ fun DriftCard(days: List<DaySummary>) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             IconChip(Glyph.INSIGHTS, Palette.Warn)
             Column(Modifier.weight(1f)) { found.forEach { DriftLine(it) } }
-            Text(if (open) "▲" else "▼", color = Palette.Muted, fontSize = 11.sp)
+            Chevron(if (open) Way.UP else Way.DOWN)
         }
         if (several) {
             Text(

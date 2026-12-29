@@ -1,27 +1,22 @@
 package com.abusaeed.rytmo.ui
 
 import com.abusaeed.rytmo.domain.Vital
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.DataType
@@ -33,7 +28,7 @@ import com.abusaeed.rytmo.domain.VitalStatus
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-private class Row3(val name: String, val glyph: Art, val color: Color, val unit: String, val minSpread: Double, val pick: (DaySummary) -> Double?)
+private class Row3(val name: String, val color: Color, val unit: String, val minSpread: Double, val pick: (DaySummary) -> Double?)
 
 @Composable
 fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: HomeViewModel, openBand: () -> Unit) {
@@ -44,55 +39,26 @@ fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
     fun readings(type: DataType) = Sources.preferred(state.today?.readings?.get(type).orEmpty()).sortedBy { it.time }
 
     val vitals = listOf(
-        Row3("HRV", Glyph.HRV, Palette.Hrv, "ms", 3.0) { it.hrvMs },
-        Row3(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), Glyph.HEART, Palette.Heart, "bpm", 2.0) { it.sleepHr },
-        Row3("SpO₂", Glyph.SPO2, Palette.Oxygen, "%", 0.7) { it.spo2 },
+        Row3(tr("Sleeping heart rate", "ঘুমের হার্ট রেট"), Palette.Heart, "bpm", 2.0) { it.sleepHr },
+        Row3("HRV", Palette.Hrv, "ms", 3.0) { it.hrvMs },
+        Row3(tr("Oxygen", "অক্সিজেন"), Palette.Oxygen, "%", 0.7) { it.spo2 },
     ).map { it to HealthMonitor.check(date, state.days, it.minSpread, it.pick) }
-    val judged = vitals.filter { it.second.value != null && it.second.range != null }
-    val inRange = judged.count { it.second.status == VitalStatus.IN_RANGE }
 
     if (readings(DataType.HEART_RATE).isEmpty() && readings(DataType.HRV).isEmpty()) ReadNowCard(viewModel, state, openBand)
 
     Rise(0) {
-        TintCard(Palette.Heart) {
-            CardHead(tr("Last night", "গত রাত"), Glyph.HEART, Palette.Heart) {
-                if (judged.isNotEmpty()) {
-                    Pill(
-                        tr("$inRange of ${judged.size} in range", "${judged.size}টার মধ্যে $inRange টা ঠিক"),
-                        if (inRange == judged.size) Palette.Good else Palette.Warn,
-                    )
-                }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+            NightLine(vitals)
+            vitals.forEachIndexed { i, (row, vital) ->
+                if (i > 0) HorizontalDivider(color = Palette.Line)
+                VitalTrack(row, vital)
             }
-            if (judged.isNotEmpty()) {
-                val off = judged.filter { it.second.status != VitalStatus.IN_RANGE }.joinToString { it.first.name }
-                Text(
-                    if (off.isEmpty()) tr("Last night was within your usual.", "গত রাত আপনার স্বাভাবিকের মধ্যে ছিল।")
-                    else tr("Outside your usual: $off.", "স্বাভাবিকের বাইরে: $off।"),
-                    Modifier.padding(top = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                )
-            }
-            // What is outside the usual, or still unknown, first and in full; the rest is one line each.
-            val (fine, look) = vitals.partition { it.second.status == VitalStatus.IN_RANGE }
-            look.forEach { (row, vital) ->
-                val (status, statusColor) = vitalWord(vital)
-                Column(Modifier.padding(top = 8.dp)) {
-                    VitalRow(row, vital, statusColor)
-                    val value = vital.value
-                    val range = vital.range
-                    if (value != null && range != null) {
-                        RangeBar(value, range.low, range.high, statusColor, status)
-                        Muted(tr("usual ${range.low.roundToInt()} – ${range.high.roundToInt()} ${row.unit}", "সাধারণত ${range.low.roundToInt()} – ${range.high.roundToInt()} ${row.unit}"))
-                    } else {
-                        Text(status, color = statusColor, fontSize = 13.sp)
-                    }
-                }
-            }
-            fine.forEach { (row, vital) -> VitalRow(row, vital, Palette.Ink) }
             Muted(
                 tr(
-                    "Compares last night with your own last 28 days. It does not detect illness.",
-                    "গত রাতকে আপনার নিজের গত ২৮ দিনের সাথে মেলায়। এটা রোগ ধরতে পারে না।",
+                    "Against your own last 28 days. It does not detect illness.",
+                    "আপনার নিজের গত ২৮ দিনের সাথে মেলানো। এটা রোগ ধরতে পারে না।",
                 ),
+                Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -105,7 +71,6 @@ fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
     val stress = state.today?.stress.orEmpty().sortedBy { it.time }
     Rise(1) {
         TintCard {
-            Text(tr("Today’s readings", "আজকের রিডিং"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             ReadingPicker()
             val picked = BodyReading.picked
             val (list, color, unit) = when (picked) {
@@ -128,7 +93,13 @@ fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
                 )
                 return@TintCard
             }
-            BigValue("${last.value.roundToInt()}", listOf(unit, clock(last.time)).filter { it.isNotEmpty() }.joinToString(" · "), size = 36)
+            val low = list.minOf { it.value }.roundToInt()
+            val high = list.maxOf { it.value }.roundToInt()
+            Row(Modifier.fillMaxWidth()) {
+                Text("${last.value.roundToInt()}", Modifier.alignByBaseline(), fontFamily = NumberFont, fontSize = 36.sp, maxLines = 1)
+                Muted("  " + listOf(unit, clock(last.time)).filter { it.isNotEmpty() }.joinToString(" · "), Modifier.weight(1f).alignByBaseline())
+                Muted(tr("$low to $high today", "আজ $low থেকে $high"), Modifier.alignByBaseline())
+            }
             when (picked) {
                 BodyReading.HEART -> HourlyRange(DayDetail.hourly(heart, zone), tr("Heart rate by hour", "ঘণ্টাভিত্তিক হার্ট রেট"))
                 BodyReading.HRV -> {
@@ -138,9 +109,6 @@ fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
                 BodyReading.OXYGEN -> TimeChart(spo2.map { it.time to it.value }, start, end, listOf(94, 97, 100), color, "SpO2", peaks = 0, unit = "%")
                 BodyReading.STRESS -> if (stress.size > 1) TimeChart(stress.map { it.time to it.value }, start, end, listOf(30, 60, 80), color, "Stress", unit = "stress")
             }
-            val low = list.minOf { it.value }.roundToInt()
-            val high = list.maxOf { it.value }.roundToInt()
-            Muted(tr("Lowest $low · Highest $high", "সর্বনিম্ন $low · সর্বোচ্চ $high"))
             if (picked == BodyReading.STRESS) {
                 val average = stress.map { it.value }.average().roundToInt()
                 Muted(tr("Average $average. The band's own number, not a medical measure.", "গড় $average। ব্যান্ডের নিজস্ব সংখ্যা, চিকিৎসার মাপ নয়।"))
@@ -148,8 +116,12 @@ fun BodyScreen(state: HomeState, profile: Profile, notes: Notes, viewModel: Home
         }
     }
 
-    Rise(2) { MeasuresCard(profile, notes, viewModel) }
-    Rise(3) { ResilienceCard(state, profile) }
+    Rise(2) {
+        FoldList {
+            MeasuresCard(profile, notes, viewModel)
+            ResilienceCard(state, profile)
+        }
+    }
 }
 
 /** What the readings card on Body shows; the cards on Today pick it before they open Body. */
@@ -163,45 +135,63 @@ enum class BodyReading {
 
 @Composable
 private fun ReadingPicker() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Palette.Line)
-            .padding(4.dp)
-            .selectableGroup(),
-    ) {
-        BodyReading.entries.forEach { reading ->
-            val on = reading == BodyReading.picked
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) Palette.Brand else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton) { BodyReading.picked = reading },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    when (reading) {
-                        BodyReading.HEART -> tr("Heart", "হার্ট")
-                        BodyReading.HRV -> "HRV"
-                        BodyReading.OXYGEN -> tr("Oxygen", "অক্সিজেন")
-                        BodyReading.STRESS -> tr("Stress", "চাপ")
-                    },
-                    color = if (on) Palette.OnBrand else Palette.Muted,
-                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                )
+    PillSwitch(
+        BodyReading.entries.map {
+            it to when (it) {
+                BodyReading.HEART -> tr("Heart", "হার্ট")
+                BodyReading.HRV -> "HRV"
+                BodyReading.OXYGEN -> tr("Oxygen", "অক্সিজেন")
+                BodyReading.STRESS -> tr("Stress", "চাপ")
             }
-        }
+        },
+        BodyReading.picked,
+        Modifier.fillMaxWidth().padding(bottom = 10.dp),
+    ) { BodyReading.picked = it }
+}
+
+/** Last night in a sentence: as usual, or what was not. */
+@Composable
+private fun NightLine(vitals: List<Pair<Row3, Vital>>) {
+    val judged = vitals.filter { it.second.value != null && it.second.range != null }
+    val off = judged.filter { it.second.status != VitalStatus.IN_RANGE }.joinToString { it.first.name }
+    val start = tr("Last night ", "গত রাত ")
+    val (rest, color) = when {
+        judged.isEmpty() && vitals.all { it.second.value == null } -> tr("has no readings", "এর রিডিং নেই") to Palette.Muted
+        judged.isEmpty() -> tr("is noted, still learning your usual", "জমা হলো, আপনার স্বাভাবিকটা শিখছি") to Palette.Muted
+        off.isEmpty() -> tr("was as usual", "ছিল স্বাভাবিক") to Palette.Good
+        else -> tr("was not as usual: $off", "স্বাভাবিকের বাইরে: $off") to Palette.Warn
     }
+    Text(
+        buildAnnotatedString {
+            append(start)
+            withStyle(SpanStyle(color = color)) { append(rest) }
+        },
+        fontFamily = HeadingFont, fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp,
+    )
 }
 
 @Composable
-private fun VitalRow(row: Row3, vital: Vital, color: Color) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(row.name, Modifier.weight(1f), fontSize = 14.sp)
-        BigValue(vital.value?.let { "${it.roundToInt()}" } ?: "—", if (vital.value == null) "" else row.unit, color, 20)
+private fun VitalTrack(row: Row3, vital: Vital) {
+    val (word, wordColor) = vitalWord(vital)
+    val value = vital.value
+    val range = vital.range
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(row.name, Modifier.weight(1f).alignByBaseline(), fontSize = 16.sp)
+            Text(value?.let { "${it.roundToInt()}" } ?: "—", Modifier.alignByBaseline(), fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = 26.sp, maxLines = 1)
+            if (value != null) Muted(" ${row.unit}", Modifier.alignByBaseline())
+        }
+        if (range != null) {
+            // The usual stretch takes the middle half of the line, and a value far outside still fits.
+            val half = (range.high - range.low) / 2
+            TrackBar(
+                value, range.low, range.high,
+                minOf(range.low - half, value ?: range.low), maxOf(range.high + half, value ?: range.high), row.color, word,
+            )
+        }
+        Row(Modifier.fillMaxWidth()) {
+            if (range != null) Muted(tr("usual ${range.low.roundToInt()}–${range.high.roundToInt()}", "সাধারণত ${range.low.roundToInt()}–${range.high.roundToInt()}"), Modifier.weight(1f))
+            if (vital.status != VitalStatus.IN_RANGE) Text(word, color = wordColor, fontSize = 14.sp)
+        }
     }
 }

@@ -1,5 +1,16 @@
 package com.abusaeed.rytmo.ui
 
+import com.abusaeed.rytmo.domain.RecoveryScore
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import com.abusaeed.rytmo.data.CrashLog
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -12,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,8 +86,17 @@ fun SettingsScreen(
     val inMenu = part == SettingsPart.MENU
     val back = { if (inMenu) onBack() else onPart(SettingsPart.MENU) }
     BackHandler(onBack = back)
-    TextButton(onClick = back) { Text(if (inMenu) tr("‹ Back", "‹ ফিরে যান") else tr("‹ Settings", "‹ সেটিংস")) }
-    Title(partName(part))
+    val context = LocalContext.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    val backName = if (inMenu) tr("Back", "ফিরে যান") else tr("Back to Settings", "সেটিংসে ফিরুন")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(width = 40.dp, height = 48.dp).clip(CardShape).clickable(role = Role.Button, onClick = back)
+                .semantics { contentDescription = backName },
+            contentAlignment = Alignment.CenterStart,
+        ) { Chevron(Way.LEFT, 24.dp, Palette.Ink) }
+        Title(partName(part), if (inMenu) "Abeat Insight $version" else null)
+    }
 
     when (part) {
         SettingsPart.MENU -> Menu(profile, privacy, viewModel, onProfile, onPart)
@@ -106,23 +125,19 @@ private fun Menu(
     val prefs = LocalPrefs.current
     val context = LocalContext.current
     Row(
-        Modifier
-            .fillMaxWidth()
-            .card(tint = Palette.Brand)
-            .clickable(onClick = onProfile)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().clip(CardShape).clickable(role = Role.Button, onClick = onProfile).padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(profile.name, 56, Modifier.clip(CircleShape).border(2.dp, Palette.Brand, CircleShape))
+        Avatar(profile.name, 64, Modifier.clip(CircleShape).border(2.dp, Palette.Brand, CircleShape))
         Column(Modifier.weight(1f)) {
             Text(
                 profile.name.ifEmpty { tr("Your profile", "আপনার প্রোফাইল") },
-                fontFamily = HeadingFont, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                fontFamily = HeadingFont, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium,
             )
             Muted(tr("Profile and goals", "প্রোফাইল ও লক্ষ্য"))
         }
-        Text("›", color = Palette.Muted, fontSize = 22.sp)
+        Chevron(Way.RIGHT)
     }
 
     val bangla = LocalConfiguration.current.locales[0].language == "bn"
@@ -137,50 +152,16 @@ private fun Menu(
     val background = if (settings.bandBackground) tr("band read on", "ব্যান্ড পড়া চালু") else tr("band read off", "ব্যান্ড পড়া বন্ধ")
     val weather by viewModel.weather.state.collectAsStateWithLifecycle()
 
+    val asked by viewModel.questions.collectAsStateWithLifecycle()
+    val topics = CoachTopic.entries.size - asked.off.size
+    val update by viewModel.updates.state.collectAsStateWithLifecycle()
+
     Column(Modifier.fillMaxWidth().card()) {
         SettingRow(
             partName(SettingsPart.DATA), sub = tr("BioKoop, Health Connect", "BioKoop, Health Connect"),
-            onClick = { onPart(SettingsPart.DATA) }, icon = Glyph.BAND, tint = Palette.Brand,
+            onClick = { onPart(SettingsPart.DATA) }, icon = Glyph.BAND,
         )
         Divide()
-        SettingRow(
-            partName(SettingsPart.LOOK), sub = "${if (prefs.largeText) tr("Large text", "বড় লেখা") else tr("Normal text", "সাধারণ লেখা")}, ${if (bangla) "বাংলা" else "English"}",
-            onClick = { onPart(SettingsPart.LOOK) }, icon = Glyph.PALETTE, tint = Palette.Hrv,
-        )
-        Divide()
-        SettingRow(
-            partName(SettingsPart.UNITS), sub = units,
-            onClick = { onPart(SettingsPart.UNITS) }, icon = Glyph.RULER, tint = Palette.Move,
-        )
-        Divide()
-        SettingRow(
-            partName(SettingsPart.AUTOMATIC), sub = tr("$reminders reminders on, $background", "$reminders টা মনে করানো চালু, $background"),
-            onClick = { onPart(SettingsPart.AUTOMATIC) }, icon = Glyph.SYNC, tint = Palette.Energy,
-        )
-        Divide()
-        SettingRow(
-            partName(SettingsPart.RAMADAN),
-            sub = prefs.fast?.let {
-                tr("On, sehri ${clock(it.sehriEnds)}, iftar ${clock(it.iftar)}", "চালু, সেহরি ${clock(it.sehriEnds)}, ইফতার ${clock(it.iftar)}")
-            } ?: tr("Off", "বন্ধ"),
-            onClick = { onPart(SettingsPart.RAMADAN) }, icon = Glyph.SLEEP, tint = Palette.Sleep,
-        )
-        Divide()
-        val asked by viewModel.questions.collectAsStateWithLifecycle()
-        val topics = CoachTopic.entries.size - asked.off.size
-        SettingRow(
-            partName(SettingsPart.QUESTIONS),
-            sub = tr("$topics of ${CoachTopic.entries.size} subjects on", "${CoachTopic.entries.size} টার মধ্যে $topics টা বিষয় চালু"),
-            onClick = { onPart(SettingsPart.QUESTIONS) }, icon = Glyph.COACH, tint = Palette.Brand,
-        )
-        Divide()
-        SettingRow(
-            partName(SettingsPart.WEATHER), sub = weatherSummary(weather),
-            onClick = { onPart(SettingsPart.WEATHER) }, icon = Glyph.CLOUD, tint = Palette.Oxygen,
-        )
-    }
-
-    Column(Modifier.fillMaxWidth().card()) {
         SettingRow(
             partName(SettingsPart.BACKUP),
             sub = when {
@@ -190,18 +171,57 @@ private fun Menu(
                     .let { java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH).format(it) }
                     .let { tr("Google account, last $it", "Google account, শেষ $it") }
             },
-            onClick = { onPart(SettingsPart.BACKUP) }, icon = Glyph.SAVE, tint = Palette.Oxygen,
+            onClick = { onPart(SettingsPart.BACKUP) }, icon = Glyph.SAVE,
         )
         Divide()
         SettingRow(
             partName(SettingsPart.PRIVACY), sub = tr("App lock, screenshots, delete", "অ্যাপ লক, screenshot, মোছা"),
-            onClick = { onPart(SettingsPart.PRIVACY) }, icon = Glyph.LOCK, tint = Palette.Sleep,
+            onClick = { onPart(SettingsPart.PRIVACY) }, icon = Glyph.LOCK,
+        )
+    }
+
+    Column(Modifier.fillMaxWidth().card()) {
+        SettingRow(
+            partName(SettingsPart.LOOK), sub = "${tr(prefs.look.en, prefs.look.bn)}, ${if (prefs.largeText) tr("Large text", "বড় লেখা") else tr("Normal text", "সাধারণ লেখা")}, ${if (bangla) "বাংলা" else "English"}",
+            onClick = { onPart(SettingsPart.LOOK) }, icon = Glyph.PALETTE,
         )
         Divide()
-        val update by viewModel.updates.state.collectAsStateWithLifecycle()
+        SettingRow(
+            partName(SettingsPart.UNITS), sub = units,
+            onClick = { onPart(SettingsPart.UNITS) }, icon = Glyph.RULER,
+        )
+        Divide()
+        SettingRow(
+            partName(SettingsPart.WEATHER), sub = weatherSummary(weather),
+            onClick = { onPart(SettingsPart.WEATHER) }, icon = Glyph.CLOUD,
+        )
+    }
+
+    Column(Modifier.fillMaxWidth().card()) {
+        SettingRow(
+            partName(SettingsPart.AUTOMATIC), sub = tr("$reminders reminders on, $background", "$reminders টা মনে করানো চালু, $background"),
+            onClick = { onPart(SettingsPart.AUTOMATIC) }, icon = Glyph.SYNC,
+        )
+        Divide()
+        SettingRow(
+            partName(SettingsPart.QUESTIONS),
+            sub = tr("$topics of ${CoachTopic.entries.size} subjects on", "${CoachTopic.entries.size} টার মধ্যে $topics টা বিষয় চালু"),
+            onClick = { onPart(SettingsPart.QUESTIONS) }, icon = Glyph.COACH,
+        )
+        Divide()
+        SettingRow(
+            partName(SettingsPart.RAMADAN),
+            sub = prefs.fast?.let {
+                tr("On, sehri ${clock(it.sehriEnds)}, iftar ${clock(it.iftar)}", "চালু, সেহরি ${clock(it.sehriEnds)}, ইফতার ${clock(it.iftar)}")
+            } ?: tr("Off", "বন্ধ"),
+            onClick = { onPart(SettingsPart.RAMADAN) }, icon = Glyph.SLEEP,
+        )
+    }
+
+    Column(Modifier.fillMaxWidth().card()) {
         SettingRow(
             partName(SettingsPart.UPDATE), sub = updateSummary(update),
-            onClick = { onPart(SettingsPart.UPDATE) }, icon = Glyph.SYNC, tint = Palette.Brand,
+            onClick = { onPart(SettingsPart.UPDATE) }, icon = Glyph.SYNC,
         )
     }
 }
@@ -254,34 +274,72 @@ private fun HealthData(onBand: () -> Unit, onHealthConnect: () -> Unit, onDataCh
         SettingRow(
             tr("BioKoop band (direct)", "BioKoop ব্যান্ড (সরাসরি)"),
             sub = tr("Experimental: read from the band itself", "পরীক্ষামূলক: ব্যান্ড থেকেই পড়া"),
-            onClick = onBand, icon = Glyph.BAND, tint = Palette.Brand,
+            onClick = onBand, icon = Glyph.BAND,
         )
         Divide()
         SettingRow(
             tr("Health Connect access", "Health Connect অনুমতি"),
-            onClick = onHealthConnect, icon = Glyph.SHIELD, tint = Palette.Oxygen,
+            onClick = onHealthConnect, icon = Glyph.SHIELD,
         )
         Divide()
         SettingRow(
             tr("Data check", "ডেটা যাচাই"), sub = tr("See what arrives from each app", "কোন অ্যাপ থেকে কী আসছে"),
-            onClick = onDataCheck, icon = Glyph.SEARCH, tint = Palette.Hrv,
+            onClick = onDataCheck, icon = Glyph.SEARCH,
         )
         Divide()
         SettingRow(
             partName(SettingsPart.SENSOR), sub = tr("Live readings from a chest strap or another band", "চেস্ট স্ট্র্যাপ বা অন্য ব্যান্ডের লাইভ রিডিং"),
-            onClick = onSensor, icon = Glyph.HEART, tint = Palette.Heart,
+            onClick = onSensor, icon = Glyph.HEART,
         )
         Divide()
         CrashRow()
     }
 }
 
+/** The five looks, tried on the person's own Recovery, then the choices about words. */
 @Composable
 private fun LookChoices(viewModel: HomeViewModel, onToggleLanguage: () -> Unit, onAppearanceChanged: () -> Unit) {
     val prefs = LocalPrefs.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val date = shownDay(state.days)
+    val recovery = remember(state.days, date, profile.sleepNeedMin) { RecoveryScore.compute(date, state.days, profile.sleepNeedMin) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { RecoveryDial(recovery, 1f) }
+    RecoveryWave(recovery, date, state.days, profile.sleepNeedMin, 1f, Modifier.bleed())
+
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).selectableGroup()) {
+        Look.entries.forEach { look ->
+            val on = look == prefs.look
+            Column(
+                Modifier.weight(1f).clip(CardShape).selectable(selected = on, role = Role.RadioButton) { viewModel.savePrefs(prefs.copy(look = look)) }
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    Modifier.size(54.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(look.face.top, look.face.glow)))
+                        .border(if (on) 3.dp else 1.dp, if (on) Palette.Brand else Palette.Muted.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Box(Modifier.size(16.dp).clip(CircleShape).background(look.face.brand)) }
+                Text(
+                    tr(look.en, look.bn), fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+        }
+    }
+    if (prefs.look != Look.MORNING) {
+        Column(Modifier.fillMaxWidth().card()) {
+            SwitchRow(
+                tr("Morning colour by day", "দিনে ভোরের রং"), prefs.lookByDay,
+                { viewModel.savePrefs(prefs.copy(lookByDay = it)) },
+                sub = tr("From 6 am to 6 pm. Your pick comes back at night.", "সকাল ৬টা থেকে সন্ধ্যা ৬টা। রাতে আপনার বাছাই ফিরে আসবে।"),
+            )
+        }
+    }
     Column(Modifier.fillMaxWidth().card()) {
         SegmentRow(
-            tr("Text size", "লেখার আকার"), Glyph.RULER, Palette.Energy,
+            tr("Text size", "লেখার আকার"), Glyph.RULER,
             listOf(false to tr("Normal", "সাধারণ"), true to tr("Large", "বড়")),
             prefs.largeText,
         ) {
@@ -290,10 +348,10 @@ private fun LookChoices(viewModel: HomeViewModel, onToggleLanguage: () -> Unit, 
         }
         Divide()
         val bangla = LocalConfiguration.current.locales[0].language == "bn"
-        SegmentRow(tr("Language", "ভাষা"), Glyph.GLOBE, Palette.Oxygen, listOf(false to "English", true to "বাংলা"), bangla) { onToggleLanguage() }
+        SegmentRow(tr("Language", "ভাষা"), Glyph.GLOBE, listOf(false to "English", true to "বাংলা"), bangla) { onToggleLanguage() }
         Divide()
         SegmentRow(
-            tr("Week starts", "সপ্তাহ শুরু"), Glyph.CALENDAR, Palette.Energy,
+            tr("Week starts", "সপ্তাহ শুরু"), Glyph.CALENDAR,
             listOf(
                 DayOfWeek.SATURDAY to tr("Sat", "শনি"),
                 DayOfWeek.SUNDAY to tr("Sun", "রবি"),
@@ -309,25 +367,25 @@ private fun UnitChoices(viewModel: HomeViewModel) {
     val prefs = LocalPrefs.current
     Column(Modifier.fillMaxWidth().card()) {
         SegmentRow(
-            tr("Height", "উচ্চতা"), Glyph.RULER, Palette.Brand,
+            tr("Height", "উচ্চতা"), Glyph.RULER,
             listOf(HeightUnit.FEET to tr("ft·in", "ফুট"), HeightUnit.CM to tr("cm", "সেমি")),
             prefs.heightUnit,
         ) { viewModel.savePrefs(prefs.copy(heightUnit = it)) }
         Divide()
         SegmentRow(
-            tr("Weight", "ওজন"), Glyph.WEIGHT, Palette.Hrv,
+            tr("Weight", "ওজন"), Glyph.WEIGHT,
             listOf(WeightUnit.KG to tr("kg", "কেজি"), WeightUnit.LB to tr("lb", "পাউন্ড")),
             prefs.weightUnit,
         ) { viewModel.savePrefs(prefs.copy(weightUnit = it)) }
         Divide()
         SegmentRow(
-            tr("Distance", "দূরত্ব"), Glyph.ROUTE, Palette.Move,
+            tr("Distance", "দূরত্ব"), Glyph.ROUTE,
             listOf(DistanceUnit.KM to tr("km", "কিমি"), DistanceUnit.MILES to tr("miles", "মাইল")),
             prefs.distanceUnit,
         ) { viewModel.savePrefs(prefs.copy(distanceUnit = it)) }
         Divide()
         SegmentRow(
-            tr("Energy", "শক্তি"), Glyph.CALORIES, Palette.MoveDeep,
+            tr("Energy", "শক্তি"), Glyph.CALORIES,
             listOf(EnergyUnit.KCAL to "kcal", EnergyUnit.KJ to "kJ"),
             prefs.energyUnit,
         ) { viewModel.savePrefs(prefs.copy(energyUnit = it)) }
@@ -342,7 +400,7 @@ private fun WeatherChoices(viewModel: HomeViewModel) {
         SwitchRow(
             tr("Weather on Today", "Today-তে আবহাওয়া"), weather.on,
             { on -> if (on) setup = true else viewModel.weather.turnOff() },
-            sub = weatherSummary(weather), icon = Glyph.CLOUD, tint = Palette.Oxygen,
+            sub = weatherSummary(weather), icon = Glyph.CLOUD,
         )
         if (weather.on) {
             Divide()
@@ -371,6 +429,6 @@ private fun CrashRow() {
                 Unit
             }
         },
-        icon = Glyph.REPORT, tint = Palette.Warn,
+        icon = Glyph.REPORT,
     )
 }

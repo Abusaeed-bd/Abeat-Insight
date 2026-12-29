@@ -1,31 +1,30 @@
 package com.abusaeed.rytmo.ui
 
-import androidx.compose.foundation.background
+import com.abusaeed.rytmo.domain.Week
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abusaeed.rytmo.domain.Change
@@ -52,23 +51,30 @@ fun InsightsMain(
     val changes = remember(state.days, place.length, profile.sleepNeedMin) {
         Compare.windows(LocalDate.now(), state.days, place.length, profile.sleepNeedMin)
     }
-    Rise(0) { CoachNote(changes, place.length) }
+    val lines = remember(state.days, place.length, profile.sleepNeedMin) {
+        Measure.entries.associateWith { what ->
+            // Twice the length shows the stretch being compared with as well, where the two compare.
+            val length = if (Compare.comparable(what, place.length)) place.length * 2 else place.length
+            Week.groups(Compare.daily(LocalDate.now(), state.days, what, length, profile.sleepNeedMin).map { it.second }, 14)
+        }
+    }
+    Rise(0) { StandsOut(changes, place.length) }
     Rise(1) { AskCard(state, profile, notes, viewModel, openCoach) }
     LengthSwitch(place.length) { move(place.copy(length = it)) }
     Rise(2) {
         Column(Modifier.fillMaxWidth().card().padding(horizontal = 16.dp, vertical = 2.dp)) {
             changes.forEachIndexed { i, change ->
                 if (i > 0) HorizontalDivider(color = Palette.Line)
-                ChangeRow(change, place.length) { move(place.copy(view = InsightsView.DETAIL, measure = change.measure)) }
+                ChangeRow(change, lines.getValue(change.measure), place.length) { move(place.copy(view = InsightsView.DETAIL, measure = change.measure)) }
             }
         }
     }
     Muted(tr("Each number is the average, against the time just before. Tap a line for its graph.", "প্রতিটা সংখ্যা গড়, ঠিক আগের সময়ের সাথে তুলনা। গ্রাফ দেখতে লাইনে চাপ দিন।"))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Door(tr("Your body", "আপনার শরীর"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.BODY)) }
         Door(tr("Habits & log", "অভ্যাস ও লগ"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.HABITS)) }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Door(tr("Months and years", "মাস ও বছর"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REVIEW)) }
         Door(tr("Reports and sharing", "রিপোর্ট ও শেয়ার"), Modifier.weight(1f)) { move(place.copy(view = InsightsView.REPORT)) }
     }
@@ -76,21 +82,23 @@ fun InsightsMain(
 
 @Composable
 private fun Door(name: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.heightIn(min = 64.dp).card(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(8.dp),
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier.heightIn(min = 60.dp).card().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(name, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 20.sp)
+        Chevron(Way.RIGHT)
     }
 }
 
-/** What stands out, in a sentence. */
-@Composable
-private fun CoachNote(changes: List<Change>, length: Int) {
-    TintCard(Palette.Brand) {
-        Text(tr("What stands out", "যা চোখে পড়ছে"), color = Palette.Brand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(finding(changes, length), Modifier.padding(top = 8.dp), fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
-    }
+/** The colour a measure keeps wherever it is drawn. */
+fun measureColor(measure: Measure): Color = when (measure) {
+    Measure.RECOVERY -> Palette.Good
+    Measure.ASLEEP -> Palette.Sleep
+    Measure.HRV -> Palette.Hrv
+    Measure.SLEEP_HR -> Palette.Heart
+    Measure.LOAD -> Palette.MoveDeep
+    Measure.STEPS -> Palette.Move
 }
 
 @Composable
@@ -100,52 +108,58 @@ private fun periodName(length: Int) = when (length) {
     else -> tr("the 3 months before", "আগের ৩ মাসের")
 }
 
-/** Only what has enough days on both sides is spoken of. */
+/** What stands out, in a sentence. Only what has enough days on both sides is spoken of. */
 @Composable
-private fun finding(changes: List<Change>, length: Int): String {
+private fun StandsOut(changes: List<Change>, length: Int) {
     val judged = changes.mapNotNull { change -> Compare.direction(change)?.let { change.measure to it } }.toMap()
-    if (judged.isEmpty()) {
-        return tr(
-            "There are not enough days yet to compare. Keep wearing the band.",
-            "তুলনা করার মতো যথেষ্ট দিন এখনো হয়নি। ব্যান্ড পরে থাকুন।",
-        )
-    }
-    @Composable
-    fun names(direction: Int) = judged.filterValues { it == direction }.keys.map { measureName(it) }.joinToString(", ")
-    val lower = names(-1)
-    val higher = names(1)
+    val lower = judged.filterValues { it == -1 }.keys.toList()
+    val higher = judged.filterValues { it == 1 }.keys.toList()
     val than = periodName(length)
-    if (lower.isEmpty() && higher.isEmpty()) {
-        return tr("Much the same as $than.", "$than মতোই আছে।")
-    }
-    return listOfNotNull(
-        lower.takeIf { it.isNotEmpty() }?.let { tr("Lower than $than: $it.", "$than চেয়ে কম: $it।") },
-        higher.takeIf { it.isNotEmpty() }?.let { tr("Higher than $than: $it.", "$than চেয়ে বেশি: $it।") },
-    ).joinToString(" ")
-}
 
-@Composable
-private fun LengthSwitch(length: Int, choose: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().card(RoundedCornerShape(14.dp)).padding(4.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        listOf(7 to tr("Week", "সপ্তাহ"), 30 to tr("Month", "মাস"), 90 to tr("3 months", "৩ মাস")).forEach { (days, name) ->
-            val on = days == length
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (on) Palette.Brand else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton) { if (!on) choose(days) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(name, color = if (on) Palette.OnBrand else Palette.Muted, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+    @Composable
+    fun names(list: List<Measure>): String {
+        val and = tr(" and ", " আর ")
+        val all = list.map { measureName(it) }
+        return if (all.size < 2) all.joinToString("") else all.dropLast(1).joinToString(", ") + and + all.last()
+    }
+    // Steps is a plural word in English.
+    fun be(list: List<Measure>) = if (list.size > 1 || list.first() == Measure.STEPS) "are" else "is"
+    val main = lower.ifEmpty { higher }
+    val text = when {
+        judged.isEmpty() -> AnnotatedString(
+            tr("There are not enough days yet to compare. Keep wearing the band.", "তুলনা করার মতো যথেষ্ট দিন এখনো হয়নি। ব্যান্ড পরে থাকুন।"),
+        )
+        main.isEmpty() -> AnnotatedString(tr("Much the same as $than.", "$than মতোই আছে।"))
+        else -> {
+            val down = main === lower
+            val part = names(main) + tr(" ${be(main)} ${if (down) "lower" else "higher"}", if (down) " কম" else " বেশি")
+            val color = if (main.size == 1) measureColor(main.first()) else Palette.Brand
+            val before = tr("", "$than চেয়ে ")
+            val after = tr(" than $than.", "।")
+            buildAnnotatedString {
+                append(before)
+                withStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium)) { append(part) }
+                append(after)
             }
         }
     }
+    val rest = when {
+        main.isEmpty() -> null
+        main === lower && higher.isNotEmpty() -> names(higher) + tr(" ${be(higher)} higher.", " বেশি।")
+        judged.size > main.size -> tr("The rest is much the same.", "বাকিগুলো প্রায় একই।")
+        else -> null
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text, fontFamily = HeadingFont, fontSize = if (judged.isEmpty()) 21.sp else 28.sp, lineHeight = if (judged.isEmpty()) 28.sp else 35.sp)
+        if (rest != null) Text(rest, fontSize = 16.sp, lineHeight = 22.sp)
+    }
 }
+
+@Composable
+private fun LengthSwitch(length: Int, choose: (Int) -> Unit) = PillSwitch(
+    listOf(7 to tr("Week", "সপ্তাহ"), 30 to tr("Month", "মাস"), 90 to tr("3 months", "৩ মাস")),
+    length, Modifier.fillMaxWidth(), choose = choose,
+)
 
 /** Green or amber only where one direction is plainly better. */
 private fun directionColor(measure: Measure, direction: Int?): Color {
@@ -153,52 +167,46 @@ private fun directionColor(measure: Measure, direction: Int?): Color {
     val better = when (measure) {
         Measure.RECOVERY, Measure.ASLEEP, Measure.HRV -> direction > 0
         Measure.SLEEP_HR -> direction < 0
-        Measure.LOAD, Measure.STEPS -> return Palette.Ink
+        Measure.LOAD, Measure.STEPS -> return Palette.Muted
     }
     return if (better) Palette.Good else Palette.Warn
 }
 
 @Composable
-private fun ChangeRow(change: Change, length: Int, onClick: () -> Unit) {
+private fun ChangeRow(change: Change, line: List<Double?>, length: Int, onClick: () -> Unit) {
     val direction = Compare.direction(change)
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(measureName(change.measure), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.width(112.dp)) {
+            Text(measureName(change.measure), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
             val before = change.before
-            Muted(
+            Text(
                 if (!change.comparable) {
-                    tr("against your own 28 days, so not by month", "নিজের ২৮ দিনের সাথে মাপা, তাই মাসে মাসে মেলে না")
+                    tr("compared by week only", "শুধু সপ্তাহে মেলানো যায়")
                 } else if (before == null) {
-                    tr(
-                        "before: ${change.beforeDays} of ${Compare.minimum(length)} days needed",
-                        "আগে: ${Compare.minimum(length)} দিন লাগে, আছে ${change.beforeDays}",
-                    )
+                    tr("before: ${change.beforeDays} of ${Compare.minimum(length)} days", "আগে ${Compare.minimum(length)} দিনের ${change.beforeDays}")
                 } else {
                     val value = measureValue(change.measure, before)
                     // An average of only a few days is said to be one.
                     val few = change.beforeDays < length / 2
                     if (few) tr("before $value (${change.beforeDays} days)", "আগে $value (${change.beforeDays} দিন)") else tr("before $value", "আগে $value")
                 },
+                color = Palette.Muted, fontSize = 13.sp, lineHeight = 17.sp,
             )
         }
-        Text(change.now?.let { measureValue(change.measure, it) } ?: "—", fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
-        Text(
-            when (direction) {
-                null -> ""
-                0 -> tr("about same", "প্রায় একই")
-                1 -> tr("▲ higher", "▲ বেশি")
-                else -> tr("▼ lower", "▼ কম")
-            },
-            Modifier.widthIn(min = 78.dp),
-            color = directionColor(change.measure, direction),
-            fontSize = 13.sp,
-            fontWeight = if (direction == 0) FontWeight.Normal else FontWeight.Bold,
-            textAlign = TextAlign.End,
-        )
+        MiniLine(line, measureColor(change.measure), Modifier.weight(1f).height(36.dp))
+        Column(Modifier.widthIn(min = 72.dp), horizontalAlignment = Alignment.End) {
+            Text(change.now?.let { measureValue(change.measure, it) } ?: "—", fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = 19.sp, maxLines = 1)
+            if (direction != null && direction != 0) {
+                Text(
+                    if (direction > 0) tr("higher", "বেশি") else tr("lower", "কম"),
+                    color = directionColor(change.measure, direction), fontSize = 13.sp, lineHeight = 17.sp,
+                )
+            }
+        }
     }
 }
 
@@ -211,14 +219,7 @@ fun Detail(state: HomeState, profile: Profile, place: InsightsPlace, move: (Insi
     }
     val values = daily.map { it.second }
     val known = daily.mapNotNull { (date, value) -> value?.let { date to it } }
-    val color = when (measure) {
-        Measure.RECOVERY -> Palette.Good
-        Measure.ASLEEP -> Palette.Sleep
-        Measure.HRV -> Palette.Hrv
-        Measure.SLEEP_HR -> Palette.Heart
-        Measure.LOAD -> Palette.MoveDeep
-        Measure.STEPS -> Palette.Move
-    }
+    val color = measureColor(measure)
     val name = measureName(measure)
     Title(name)
     LengthSwitch(place.length) { move(place.copy(length = it)) }

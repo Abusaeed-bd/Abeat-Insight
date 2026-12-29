@@ -1,15 +1,26 @@
 package com.abusaeed.rytmo.ui
 
-import com.abusaeed.rytmo.domain.Load
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import com.abusaeed.rytmo.domain.DaySummary
+import com.abusaeed.rytmo.domain.DriftMeasure
+import com.abusaeed.rytmo.domain.Drifts
+import com.abusaeed.rytmo.domain.Measure
+import com.abusaeed.rytmo.domain.Week
+import com.abusaeed.rytmo.domain.WeekFigure
+import java.time.Instant
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +67,7 @@ fun TodayScreen(
     openBand: () -> Unit,
     openUpdate: () -> Unit,
     openReport: () -> Unit,
+    openMeasure: (Measure) -> Unit,
 ) {
     val date = LocalDay.current
     val zone = ZoneId.systemDefault()
@@ -64,7 +76,6 @@ fun TodayScreen(
     val recovery = RecoveryScore.compute(date, state.days, profile.sleepNeedMin)
     val sleepScore = day?.let { SleepAnalysis.score(it, profile.sleepNeedMin) }
     val heart = Sources.preferred(today?.readings?.get(DataType.HEART_RATE).orEmpty())
-    val exercise = today?.readings?.get(DataType.EXERCISE).orEmpty()
 
     if (privacy.askAboutBackup) BackupQuestion(viewModel)
 
@@ -79,32 +90,27 @@ fun TodayScreen(
     fun up(value: Int) = (value * p).roundToInt()
 
     val target = LoadTarget.daily(date, state.days, profile.sleepNeedMin)
-    val (word, color) = recoveryWord(recovery)
     var why by rememberSaveable { mutableStateOf(false) }
     val asleep = day?.asleepMin
 
     LocalPrefs.current.fast?.let { fast -> Rise(1) { RamadanCard(fast, notes, viewModel) } }
 
-    Rise(1) {
-        HeroCard(
-            headline = headline(recovery),
-            advice = todaysAdvice(state, profile, notes, recovery),
-            fraction = p * when (recovery) {
-                is Recovery.Ready -> recovery.score / 100f
-                is Recovery.Calibrating -> recovery.nights / recovery.required.toFloat()
-                is Recovery.Missing -> 0f
-            },
-            centre = when (recovery) {
-                is Recovery.Ready -> up(recovery.score).toString()
-                is Recovery.Calibrating -> "${recovery.nights}/${recovery.required}"
-                is Recovery.Missing -> "—"
-            },
-            word = word,
-            wordColor = color,
-            onReplay = { replay++ },
-            onWhy = { why = !why },
-        )
+    val dialName = tr("Draw it again", "আবার আঁকুন")
+    Rise(0) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            RecoveryDial(recovery, p, Modifier.clip(CardShape).clickable(onClickLabel = dialName) { replay++ })
+        }
     }
+    Rise(1) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(headline(recovery), fontFamily = HeadingFont, fontWeight = FontWeight.Medium, fontSize = 25.sp, lineHeight = 30.sp)
+                Text(todaysAdvice(state, profile, notes, recovery), fontSize = 15.sp, lineHeight = 21.sp)
+            }
+            PillButton(if (why) tr("Close", "বন্ধ") else tr("See why", "কেন, দেখুন"), { why = !why })
+        }
+    }
+    Rise(2, Modifier.bleed()) { RecoveryWave(recovery, date, state.days, profile.sleepNeedMin, p, Modifier.padding(top = 6.dp)) }
     val felt = notes.feelings()[LocalDate.now()] != null
     if (why) {
         RecoveryExplained(recovery, state, profile)
@@ -126,14 +132,121 @@ fun TodayScreen(
         }
     }
 
-    Rise(2) { DriftCard(state.days) }
+    val energy = run {
+        val wake = day?.wakeTime
+        val sleepHr = day?.sleepHr
+        val start = when {
+            recovery is Recovery.Ready && sleepScore != null -> (recovery.score + sleepScore.score) / 2
+            else -> sleepScore?.score
+        }
+        if (wake == null || sleepHr == null || start == null) null
+        else DayDetail.energy(start, sleepHr, wake, heart)
+    }
+    val latestHeart = heart.maxByOrNull { it.time }
+    val oxygenToday = Sources.preferred(today?.readings?.get(DataType.SPO2).orEmpty())
+    val latestOxygen = oxygenToday.maxByOrNull { it.time }
+    val oxygen = latestOxygen?.value ?: day?.spo2
+    val none = tr("No reading", "রিডিং নেই")
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Rise(3, Modifier.weight(1f)) {
+            SmallDial(
+                tr("Sleep", "ঘুম"), sleepScore?.let { up(it.score).toString() } ?: "—", asleep?.let { hm(it) } ?: none,
+                (sleepScore?.score ?: 0) / 100f * p, Modifier.fillMaxWidth(),
+            ) { open(Tab.SLEEP) }
+        }
+        Rise(4, Modifier.weight(1f)) {
+            val load = day?.load
+            // Half as long again as the goal, so that the goal is easy to see on the ring.
+            val full = maxOf((target?.high ?: 5.0) * 1.5, load ?: 0.0)
+            SmallDial(
+                tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—",
+                when {
+                    profile.age == 0 -> tr("Add birth date", "জন্ম তারিখ দিন")
+                    target == null -> tr("of 21", "২১-এর মধ্যে")
+                    else -> tr("goal ${decimal(target.low)}–${decimal(target.high)}", "লক্ষ্য ${decimal(target.low)}–${decimal(target.high)}")
+                },
+                ((load ?: 0.0) / full).toFloat() * p, Modifier.fillMaxWidth(),
+                goal = target?.let { (it.low / full).toFloat()..(it.high / full).toFloat() },
+            ) { open(Tab.ACTIVITY) }
+        }
+        Rise(5, Modifier.weight(1f)) {
+            val steps = day?.steps
+            val goal = profile.stepGoal
+            SmallDial(
+                tr("Steps", "পদক্ষেপ"), steps?.let { number((it * p).roundToLong()) } ?: "—",
+                when {
+                    steps == null -> none
+                    steps >= goal -> tr("goal reached", "লক্ষ্য পূরণ")
+                    else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)}")
+                },
+                (steps ?: 0L) / goal.coerceAtLeast(1).toFloat() * p, Modifier.fillMaxWidth(),
+            ) { open(Tab.ACTIVITY) }
+        }
+    }
+
+    // Each small line runs from midnight to now, so a gap in it is a time with no reading.
+    val lines = remember(state.today, state.days, date) {
+        val midnight = date.atStartOfDay(zone).toInstant()
+        val now = Instant.now()
+        listOf(
+            heart.map { it.time to it.value },
+            oxygenToday.map { it.time to it.value },
+            energy.orEmpty().map { it.first to it.second.toDouble() },
+        ).map { Week.pieces(it, midnight, now, 36) }
+    }
+    var aboutEnergy by rememberSaveable { mutableStateOf(false) }
+    Rise(6) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+            HorizontalDivider(color = Palette.Line)
+            val bpm = latestHeart?.value?.roundToInt()
+            ReadingRow(
+                tr("Heart rate", "হার্ট রেট"), latestHeart?.let { clock(it.time) } ?: none, bpm?.let { up(it).toString() } ?: "—",
+                if (bpm == null) "" else "bpm", lines[0], Palette.Heart,
+            ) {
+                BodyReading.picked = BodyReading.HEART
+                open(Tab.BODY)
+            }
+            HorizontalDivider(color = Palette.Line)
+            val percent = oxygen?.roundToInt()
+            ReadingRow(
+                tr("Oxygen", "অক্সিজেন"),
+                latestOxygen?.let { clock(it.time) } ?: if (percent != null) tr("last night", "গত রাতে") else none,
+                percent?.let { up(it).toString() } ?: "—", if (percent == null) "" else "%",
+                lines[1], Palette.Oxygen,
+            ) {
+                BodyReading.picked = BodyReading.OXYGEN
+                open(Tab.BODY)
+            }
+            HorizontalDivider(color = Palette.Line)
+            val left = energy?.last()?.second
+            ReadingRow(
+                tr("Energy", "এনার্জি"), if (left == null) none else tr("estimate", "আনুমানিক"), left?.let { up(it).toString() } ?: "—", "",
+                lines[2], Palette.Energy,
+            ) { aboutEnergy = !aboutEnergy }
+            if (aboutEnergy) {
+                Muted(
+                    energy?.let {
+                        tr(
+                            "Energy is an estimate from your sleep, Recovery and heart rate. It started the day at ${it.first().second}.",
+                            "এনার্জি আপনার ঘুম, রিকভারি আর হার্ট রেট থেকে আনুমানিক। দিন শুরু হয়েছে ${it.first().second} দিয়ে।",
+                        )
+                    } ?: tr("Energy needs last night’s sleep with the band.", "এনার্জির জন্য গত রাতে ব্যান্ড পরে ঘুমাতে হবে।"),
+                    Modifier.padding(bottom = 8.dp),
+                )
+            }
+            HorizontalDivider(color = Palette.Line)
+        }
+    }
+
+    LastWeek(state.days, date, zone, profile, p, open, openMeasure)
 
     // One question at a time: how the person feels first, then the coach's.
     val context = LocalContext.current
     if (!felt) {
-        Rise(2) { FeelCard(state, profile, notes, viewModel) }
+        Rise(8) { FeelCard(state, profile, notes, viewModel) }
     } else {
-        Rise(2) {
+        Rise(8) {
             QuestionCard(state, profile, notes, viewModel) { action ->
                 when (action) {
                     ReplyAction.REPORT -> openReport()
@@ -153,101 +266,75 @@ fun TodayScreen(
         }
     }
 
-    val energy = run {
-        val wake = day?.wakeTime
-        val sleepHr = day?.sleepHr
-        val start = when {
-            recovery is Recovery.Ready && sleepScore != null -> (recovery.score + sleepScore.score) / 2
-            else -> sleepScore?.score
-        }
-        if (wake == null || sleepHr == null || start == null) null
-        else DayDetail.energy(start, sleepHr, wake, heart)
-    }
-    val latestHeart = heart.maxByOrNull { it.time }
-    val latestOxygen = Sources.preferred(today?.readings?.get(DataType.SPO2).orEmpty()).maxByOrNull { it.time }
-    val oxygen = latestOxygen?.value ?: day?.spo2
-    val none = tr("No reading", "রিডিং নেই")
+}
 
-    CardRow {
-        Rise(3, Modifier.weight(1f)) {
-            SmallCard(
-                tr("Sleep score", "ঘুমের স্কোর"), sleepScore?.let { up(it.score).toString() } ?: "—",
-                asleep?.let { hm(it) } ?: none, Modifier.fillMaxWidth(), { open(Tab.SLEEP) },
-            ) { NightBars((5L downTo 0L).map { state.days.on(date.minusDays(it))?.asleepMin }, p) }
-        }
-        Rise(4, Modifier.weight(1f)) {
-            val load = day?.load
-            SmallCard(
-                tr("Load", "লোড"), load?.let { decimal(it * p) } ?: "—",
-                when {
-                    profile.age == 0 -> tr("Add birth date", "জন্ম তারিখ দিন")
-                    target == null -> tr("of 21", "২১-এর মধ্যে")
-                    else -> tr("goal ${decimal(target.low)}–${decimal(target.high)}", "লক্ষ্য ${decimal(target.low)}–${decimal(target.high)}")
-                },
-                Modifier.fillMaxWidth(), { open(Tab.ACTIVITY) },
-            ) { HalfArc(load?.let { p * (it / 21.0).toFloat() } ?: 0f) }
-        }
-        Rise(5, Modifier.weight(1f)) {
-            val steps = day?.steps
-            val goal = profile.stepGoal
-            SmallCard(
-                tr("Steps", "পদক্ষেপ"), steps?.let { number((it * p).roundToLong()) } ?: "—",
-                when {
-                    steps == null -> none
-                    steps >= goal -> tr("goal reached", "লক্ষ্য পূরণ")
-                    else -> tr("${number(goal - steps)} to go", "আর ${number(goal - steps)}")
-                },
-                Modifier.fillMaxWidth(), { open(Tab.ACTIVITY) },
-            ) { IconChip(Glyph.STEPS, Palette.Brand) }
-        }
+/**
+ * The last seven days in six cards. They hold averages and what is usual for the person, never the
+ * day's own numbers, which stand above.
+ */
+@Composable
+private fun LastWeek(
+    days: List<DaySummary>, date: LocalDate, zone: ZoneId, profile: Profile, grow: Float, open: (Tab) -> Unit, openMeasure: (Measure) -> Unit,
+) {
+    val need = profile.sleepNeedMin
+    val week = remember(days, date, need) {
+        listOf(Measure.ASLEEP, Measure.LOAD, Measure.STEPS, Measure.SLEEP_HR, Measure.HRV).associateWith { Week.figure(date, days, it, need) }
     }
-    var aboutEnergy by rememberSaveable { mutableStateOf(false) }
-    CardRow {
-        Rise(6, Modifier.weight(1f)) {
-            val bpm = latestHeart?.value?.roundToInt()
-            SmallCard(
-                tr("Heart rate", "হার্ট রেট"), bpm?.let { up(it).toString() } ?: "—",
-                latestHeart?.let { clock(it.time) } ?: none, Modifier.fillMaxWidth(),
-                {
-                    BodyReading.picked = BodyReading.HEART
-                    open(Tab.BODY)
-                },
-                unit = if (bpm == null) "" else "bpm",
-            ) {
-                if (bpm != null) PulseLine(Palette.Heart, Modifier.fillMaxWidth().height(24.dp), 1600)
-                else IconChip(Glyph.HEART, Palette.Heart, moving = false)
-            }
-        }
-        Rise(7, Modifier.weight(1f)) {
-            val percent = oxygen?.roundToInt()
-            SmallCard(
-                tr("Oxygen", "অক্সিজেন"), percent?.let { up(it).toString() } ?: "—",
-                latestOxygen?.let { clock(it.time) } ?: if (percent != null) tr("last night", "গত রাতে") else none,
-                Modifier.fillMaxWidth(),
-                {
-                    BodyReading.picked = BodyReading.OXYGEN
-                    open(Tab.BODY)
-                },
-                unit = if (percent == null) "" else "%",
-            ) { GrowBar(percent?.let { it / 100f } ?: 0f, Palette.Oxygen) }
-        }
-        Rise(8, Modifier.weight(1f)) {
-            val now = energy?.last()?.second
-            SmallCard(
-                tr("Energy", "এনার্জি"), now?.let { up(it).toString() } ?: "—",
-                if (now == null) none else tr("estimate", "আনুমানিক"), Modifier.fillMaxWidth(), { aboutEnergy = !aboutEnergy },
-            ) { GrowBar(now?.let { it / 100f } ?: 0f, Palette.Energy) }
-        }
+    val bed = remember(days, date) { Week.bedtimes(date, days, zone) }
+    val drifts = remember(days, date) { Drifts.of(date, days) }
+    // Several changes at once come with advice; one alone is said on its card.
+    if (drifts.size > 1) Rise(7) { DriftCard(drifts) }
+
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp)) {
+        Text(tr("Last 7 days", "শেষ ৭ দিন"), Modifier.weight(1f).alignByBaseline(), fontFamily = HeadingFont, fontWeight = FontWeight.Medium, fontSize = 18.sp)
+        Muted(tr("average", "গড়"), Modifier.alignByBaseline())
     }
-    if (aboutEnergy) {
-        Muted(
-            energy?.let {
-                tr(
-                    "Energy is an estimate from your sleep, Recovery and heart rate. It started the day at ${it.first().second}.",
-                    "এনার্জি আপনার ঘুম, রিকভারি আর হার্ট রেট থেকে আনুমানিক। দিন শুরু হয়েছে ${it.first().second} দিয়ে।",
-                )
-            } ?: tr("Energy needs last night’s sleep with the band.", "এনার্জির জন্য গত রাতে ব্যান্ড পরে ঘুমাতে হবে।"),
-        )
+    val few = tr("too few days", "দিন কম")
+    fun color(measure: DriftMeasure) = if (drifts.any { it.measure == measure }) Palette.Warn else Palette.Muted
+
+    @Composable
+    fun usual(figure: WeekFigure, text: (Double) -> String) =
+        if (figure.average == null) few else figure.usual?.let { tr("usual ${text(it)}", "সাধারণত ${text(it)}") } ?: ""
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        val sleep = week.getValue(Measure.ASLEEP)
+        WeekCard(
+            tr("Sleep", "ঘুম"), sleep.average?.let { hm(it.roundToInt()) } ?: "—", tr("need ${hm(need)}", "দরকার ${hm(need)}"),
+            Modifier.weight(1f), subColor = color(DriftMeasure.SLEEP), onClick = { openMeasure(Measure.ASLEEP) },
+        ) { MiniBars(sleep.days, Palette.Sleep, grow, it) }
+        val load = week.getValue(Measure.LOAD)
+        WeekCard(
+            tr("Load", "লোড"), load.average?.let { decimal(it) } ?: "—", usual(load) { decimal(it) },
+            Modifier.weight(1f), onClick = { openMeasure(Measure.LOAD) },
+        ) { MiniBars(load.days, Palette.MoveDeep, grow, it) }
+        val steps = week.getValue(Measure.STEPS)
+        WeekCard(
+            tr("Steps", "পদক্ষেপ"), steps.average?.let { number(it.roundToLong()) } ?: "—",
+            tr("goal ${number(profile.stepGoal.toLong())}", "লক্ষ্য ${number(profile.stepGoal.toLong())}"),
+            Modifier.weight(1f), subColor = color(DriftMeasure.STEPS), onClick = { openMeasure(Measure.STEPS) },
+        ) { MiniBars(steps.days, Palette.Move, grow, it) }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        val pulse = week.getValue(Measure.SLEEP_HR)
+        val up = drifts.firstOrNull { it.measure == DriftMeasure.SLEEP_HR }
+        WeekCard(
+            tr("Sleeping HR", "ঘুমের HR"), pulse.average?.roundToInt()?.toString() ?: "—",
+            up?.let { tr("up from ${it.usual.roundToInt()}", "আগে ছিল ${it.usual.roundToInt()}") } ?: usual(pulse) { "${it.roundToInt()}" },
+            Modifier.weight(1f), unit = if (pulse.average == null) "" else "bpm", subColor = color(DriftMeasure.SLEEP_HR),
+            onClick = { openMeasure(Measure.SLEEP_HR) },
+        ) { MiniLine(pulse.days, Palette.Heart, it) }
+        val hrv = week.getValue(Measure.HRV)
+        WeekCard(
+            "HRV", hrv.average?.roundToInt()?.toString() ?: "—", usual(hrv) { "${it.roundToInt()}" },
+            Modifier.weight(1f), unit = if (hrv.average == null) "" else "ms", subColor = color(DriftMeasure.HRV),
+            onClick = { openMeasure(Measure.HRV) },
+        ) { MiniLine(hrv.days, Palette.Hrv, it) }
+        val (time, half) = bed.average?.let { clock(it).split(' ') }.orEmpty().let { it.getOrNull(0) to it.getOrNull(1) }
+        WeekCard(
+            tr("Bedtime", "ঘুমের সময়"), time ?: "—",
+            bed.spread?.let { tr("varies ${hm(it)}", "তফাত ${decimal(it / 60.0)}ঘ") } ?: few,
+            Modifier.weight(1f), unit = half.orEmpty(), onClick = { open(Tab.SLEEP) },
+        ) { MiniDots(bed.days, Palette.Ink, it) }
     }
 }
 
@@ -276,9 +363,8 @@ fun recoveryWord(recovery: Recovery): Pair<String, Color> = when (recovery) {
 
 @Composable
 fun vitalWord(vital: Vital): Pair<String, Color> {
-    val paper = LocalPaper.current
-    val good = if (paper) Paper.Good else Palette.Good
-    val warn = if (paper) Paper.Warn else Palette.Warn
+    val good = Palette.Good
+    val warn = Palette.Warn
     val plain = LocalContentColor.current
     val faint = MaterialTheme.colorScheme.onSurfaceVariant
     return when (vital.status) {
@@ -348,9 +434,4 @@ fun Part(label: String, context: String, part: Int) {
         }
         Bar(part / 100f)
     }
-}
-
-@Composable
-private fun CardRow(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }

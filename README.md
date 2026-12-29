@@ -47,7 +47,7 @@ cached key expires.
 ## Home screen and profile photo (0.7)
 
 The Today screen has an animated recovery ring, one card per number and a floating tab bar.
-Fonts: Outfit and Plus Jakarta Sans (SIL Open Font License, texts in `app/src/main/assets/licenses`).
+Font: Jost (SIL Open Font License, text in `app/src/main/assets/licenses`).
 Animations follow the phone's animation-speed setting.
 
 A profile photo is picked with Android's photo picker (no storage permission) and a small copy is kept

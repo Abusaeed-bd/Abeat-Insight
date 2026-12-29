@@ -19,8 +19,8 @@ android {
         applicationId = "com.abusaeed.rytmo"
         minSdk = 28
         targetSdk = 36
-        versionCode = 47
-        versionName = "0.34.0"
+        versionCode = 48
+        versionName = "0.35.0"
         // Phones only; leaving out the emulator builds of the AI library keeps the app smaller.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -49,6 +49,8 @@ android {
             isIncludeAndroidResources = true
             // Robolectric fetches its copy of Android by itself; this names another place to get it from.
             all { test ->
+                test.testLogging.showStandardStreams = true
+                test.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
                 System.getenv("ROBOLECTRIC_REPO")?.let { test.systemProperty("robolectric.dependency.repo.url", it) }
             }
         }

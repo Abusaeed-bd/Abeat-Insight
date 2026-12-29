@@ -162,7 +162,7 @@ fun QuestionCard(
     if (answered == null) LaunchedEffect(question) { viewModel.questionShown(question) }
 
     val words = CoachWords.of(question)
-    PaperCard {
+    AskingCard {
         CardHead(tr("Coach asks", "কোচ জানতে চায়"), Glyph.COACH, MaterialTheme.colorScheme.primary)
         if (question == CoachQuestion.DID_YOU) {
             memory.triedYesterday(today)?.let { (asked, answer) ->

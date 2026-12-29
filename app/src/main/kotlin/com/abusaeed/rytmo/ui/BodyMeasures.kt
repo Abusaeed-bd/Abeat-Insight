@@ -1,7 +1,6 @@
 package com.abusaeed.rytmo.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,8 +63,8 @@ fun MeasuresCard(profile: Profile, notes: Notes, viewModel: HomeViewModel) {
     val plainUnit = if (unit == com.abusaeed.rytmo.domain.WeightUnit.KG) "kg" else "lb"
 
     FoldCard(
-        "measures", tr("Body measures", "শরীরের মাপ"), Glyph.BODY, Palette.Brand,
-        latest?.let { "${decimal(Units.weight(it.kg, unit))} $plainUnit" },
+        "measures", tr("Body measures", "শরীরের মাপ"),
+        latest?.let { "${decimal(Units.weight(it.kg, unit))} $plainUnit" }, first = true,
     ) {
 
         if (latest == null) {

@@ -2,13 +2,15 @@ package com.abusaeed.rytmo.ui
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -347,16 +349,22 @@ private fun stageName(type: StageType): String = when (type) {
     else -> tr("Sleep", "ঘুম")
 }
 
+/** The colour of each stage, the same in the night's picture and in the tiles under it. */
+fun stageColor(type: StageType): Color = when (type) {
+    StageType.AWAKE -> Palette.Awake
+    StageType.REM -> Palette.Rem
+    StageType.DEEP -> Palette.Deep
+    else -> Palette.LightSleep
+}
+
 /**
- * The night as steps between stages. Touching it names the stage at that moment, how long it lasted
- * and from when to when; until then a line sweeps across it.
+ * The night as steps between stages, from one edge of the screen to the other: REM on top, deep
+ * sleep at the bottom, and a line for being awake only if there was any. Touching it names the stage
+ * at that moment, how long it lasted and from when to when.
  */
 @Composable
-fun Hypnogram(stages: List<StageSpan>, description: String) {
-    val measurer = rememberTextMeasurer()
+fun Hypnogram(stages: List<StageSpan>, description: String, modifier: Modifier = Modifier) {
     val entrance = rememberEntrance(millis = 1600)
-    val sweep = rememberInfiniteTransition(label = "night")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(4500, easing = LinearEasing)), label = "sweep")
     val sorted = remember(stages) { stages.sortedBy { it.start } }
     // Pieces of one stage that follow straight on are told as one.
     val runs = remember(sorted) {
@@ -370,6 +378,9 @@ fun Hypnogram(stages: List<StageSpan>, description: String) {
             joined
         }
     }
+    val rows = remember(runs) {
+        listOf(StageType.AWAKE, StageType.REM, StageType.LIGHT, StageType.DEEP).filter { it != StageType.AWAKE || runs.any { run -> run.type == it } }
+    }
     var picked by remember(sorted) { mutableStateOf<Instant?>(null) }
     val run = picked?.let { at ->
         runs.firstOrNull { !at.isBefore(it.start) && at.isBefore(it.end) }
@@ -378,81 +389,43 @@ fun Hypnogram(stages: List<StageSpan>, description: String) {
     val told = run?.let {
         "${stageName(it.type)} · ${hm(Duration.between(it.start, it.end).toMinutes().toInt())} · ${clock(it.start)} – ${clock(it.end)}"
     }
-    val tint = when (run?.type) {
-        StageType.AWAKE -> Palette.Awake
-        StageType.REM -> Palette.Rem
-        StageType.DEEP -> Palette.Deep
-        else -> Palette.Sleep
-    }
-    Column {
-        Readout(told, tint)
+    val from = sorted.firstOrNull()?.start ?: return
+    val to = sorted.maxOf { it.end }
+    Column(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp)) { Readout(told, stageColor(run?.type ?: StageType.LIGHT)) }
         val touched = Modifier.scrub { at ->
-            if (sorted.isNotEmpty()) {
-                val left = 44.dp.toPx()
-                val share = ((at.x - left) / (size.width - left)).coerceIn(0f, 1f)
-                val from = sorted.first().start
-                picked = from.plusSeconds((Duration.between(from, sorted.maxOf { it.end }).seconds * share).toLong())
-            }
+            val side = 20.dp.toPx()
+            val share = ((at.x - side) / (size.width - side * 2)).coerceIn(0f, 1f)
+            picked = from.plusSeconds((Duration.between(from, to).seconds * share).toLong())
         }
-        Canvas(Modifier.fillMaxWidth().height(142.dp).then(touched).semantics { contentDescription = description }) {
-            if (sorted.isEmpty()) return@Canvas
-            val from = sorted.first().start
-            val to = sorted.maxOf { it.end }
-            val left = 44.dp.toPx()
-            val row = 27.dp.toPx()
+        Canvas(Modifier.fillMaxWidth().height((rows.size * 40).dp).then(touched).semantics { contentDescription = description }) {
+            val side = 20.dp.toPx()
+            val row = size.height / rows.size
+            val tall = 25.dp.toPx()
             val span = (to.epochSecond - from.epochSecond).coerceAtLeast(1).toFloat()
-            fun x(time: Instant) = left + (time.epochSecond - from.epochSecond) / span * (size.width - left)
-            val rows = listOf(
-                Triple(StageType.AWAKE, "Awake", Palette.Awake),
-                Triple(StageType.REM, "REM", Palette.Rem),
-                Triple(StageType.LIGHT, "Light", Palette.Sleep),
-                Triple(StageType.DEEP, "Deep", Palette.Deep),
-            )
-            rows.forEachIndexed { i, (_, name, _) -> drawText(measurer, name, Offset(0f, row * i + 5.dp.toPx()), LABEL) }
-            ruler(measurer, timeMarks(from, to, size.width - left, 28.dp.toPx()), ::x, 2.dp.toPx(), row * 4)
-            val shown = left + (size.width - left) * entrance.value
-            clipRect(right = shown) {
+            fun x(time: Instant) = side + (time.epochSecond - from.epochSecond) / span * (size.width - side * 2)
+            clipRect(right = size.width * entrance.value) {
                 var previous: Float? = null
-                sorted.forEach { stage ->
-                    val i = rows.indexOfFirst { it.first == stage.type }
+                runs.forEach { stage ->
+                    val i = rows.indexOf(stage.type)
                     if (i < 0) return@forEach
                     val middle = row * i + row / 2
-                    previous?.let { drawLine(Palette.Line, Offset(x(stage.start), it), Offset(x(stage.start), middle), 1.5.dp.toPx()) }
+                    val left = x(stage.start)
+                    previous?.let { drawLine(Palette.Unlit, Offset(left, it), Offset(left, middle), 1.dp.toPx()) }
                     previous = middle
-                    val faded = run != null && (stage.start.isBefore(run.start) || stage.end.isAfter(run.end))
+                    val wide = (x(stage.end) - left).coerceAtLeast(2.dp.toPx())
+                    val round = minOf(6.dp.toPx(), wide / 2)
                     drawRoundRect(
-                        rows[i].third.copy(alpha = if (faded) 0.40f else 1f),
-                        Offset(x(stage.start), row * i + 4.dp.toPx()),
-                        Size((x(stage.end) - x(stage.start) - 2).coerceAtLeast(4f), row - 8.dp.toPx()),
-                        CornerRadius(10f, 10f),
+                        stageColor(stage.type).copy(alpha = if (run != null && run != stage) 0.40f else 1f),
+                        Offset(left, middle - tall / 2), Size(wide, tall), CornerRadius(round, round),
                     )
                 }
             }
-            val at = picked?.let(::x) ?: (left + (size.width - left) * sweep.value).takeIf { entrance.value >= 1f }
-            if (at != null) {
-                drawLine(Palette.Ink.copy(alpha = if (picked != null) 0.9f else 0.35f), Offset(at, 2.dp.toPx()), Offset(at, row * 4), 1.5.dp.toPx())
-                if (picked != null) drawCircle(Palette.Ink, 5.dp.toPx(), Offset(at, row * 4))
-            }
-            ends(measurer, from, to, left, row * 4 + 17.dp.toPx())
+            picked?.let { drawLine(Palette.Ink.copy(alpha = 0.9f), Offset(x(it), 0f), Offset(x(it), size.height), 1.5.dp.toPx()) }
         }
-    }
-}
-
-/** Where today's value sits against your own usual range. The dot breathes. */
-@Composable
-fun RangeBar(value: Double, low: Double, high: Double, color: Color, description: String) {
-    val breathe = rememberInfiniteTransition(label = "range")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "breathe")
-    Canvas(Modifier.fillMaxWidth().height(16.dp).semantics { contentDescription = description }) {
-        val spread = (high - low).coerceAtLeast(0.1)
-        val from = minOf(low - spread / 2, value)
-        val to = maxOf(high + spread / 2, value)
-        val edge = 10.dp.toPx()
-        fun x(v: Double) = ((v - from) / (to - from)).toFloat() * (size.width - edge * 2) + edge
-        val y = size.height / 2
-        drawLine(Palette.Line, Offset(0f, y), Offset(size.width, y), 7.dp.toPx(), StrokeCap.Round)
-        drawLine(color.copy(alpha = 0.30f), Offset(x(low), y), Offset(x(high), y), 7.dp.toPx(), StrokeCap.Round)
-        drawCircle(color.copy(alpha = 0.30f), 5.dp.toPx() + 3.dp.toPx() * breathe.value, Offset(x(value), y))
-        drawCircle(color, 5.dp.toPx(), Offset(x(value), y))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Muted(clock(from))
+            Muted(clock(to))
+        }
     }
 }

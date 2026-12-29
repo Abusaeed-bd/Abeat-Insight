@@ -1,7 +1,11 @@
-- Recovery is steadier: a night's HRV is now its middle reading, so a few odd readings no longer lift or lower the score
-- Nights under 3 hours no longer change what counts as usual for you
-- Your earlier nights are worked out again the same way, so HRV shows a little lower than before on every night
+- A new look for every page: a dial for Recovery that turns green, amber or red with the day, and small lines drawn from your own readings
+- Five colours to choose from in Settings, Look and language: Black, Night blue, Deep green, Dusk and Morning. Morning can take over by day
+- Today ends with your last 7 days on six cards: sleep, load, steps, sleeping heart rate, HRV and bedtime. Tap one for its graph
+- Insights says in one sentence what has changed, with a line for each measure
+- Sleep, Body and Activity show the main thing first and fold the rest away
 ---
-- Recovery এখন বেশি স্থির: রাতের HRV এখন মাঝামাঝি রিডিং, তাই দু-একটা অস্বাভাবিক রিডিংয়ে স্কোর তেমন ওঠানামা করবে না
-- ৩ ঘণ্টার কম ঘুমের রাত আর আপনার "স্বাভাবিক" বদলাবে না
-- আগের রাতগুলোও একই নিয়মে আবার হিসাব হবে, তাই সব রাতের HRV আগের চেয়ে একটু কম দেখাবে
+- সব পাতার নতুন সাজ: Recovery এখন ঘড়ির ডায়ালে, দিন অনুযায়ী সবুজ, কমলা বা লাল হয়। ছোট রেখাগুলো আপনার আসল রিডিং থেকে আঁকা
+- Settings-এর "সাজ ও ভাষা"-তে পাঁচটা রং: কালো, রাতের নীল, গাঢ় সবুজ, গোধূলি আর ভোর। চাইলে দিনে নিজে থেকে ভোরের রং হবে
+- Today-র নিচে শেষ ৭ দিনের ছয়টা কার্ড: ঘুম, লোড, পদক্ষেপ, ঘুমের হার্ট রেট, HRV আর ঘুমের সময়। চাপ দিলে গ্রাফ খুলবে
+- Insights এক বাক্যে বলে কী বদলেছে, সাথে প্রতিটার রেখা
+- Sleep, Body আর Activity-তে আসল জিনিসটা আগে, বাকিটা ভাঁজ করা

@@ -37,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -72,7 +71,7 @@ fun RytmoApp(
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val photo by viewModel.photo.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalPrefs provides prefs, LocalPhoto provides photo) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Palette.Bg, Palette.BgEnd)))) {
+        Box(Modifier.fillMaxSize().background(Palette.page)) {
             CompositionLocalProvider(LocalContentColor provides Palette.Ink) {
                 Screens(viewModel, onPrivacyChanged, onAppearanceChanged, onToggleLanguage)
             }
@@ -166,7 +165,7 @@ private fun Screens(
                             bottom = if (page == Page.TABS) padding.calculateBottomPadding() else 0.dp,
                         )
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = PAGE_EDGE, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (page == Page.TABS && tab == Tab.TODAY) {
@@ -174,7 +173,7 @@ private fun Screens(
                     } else if (page == Page.TABS) {
                         // The pages inside Insights have their own heading.
                         if (tab != Tab.INSIGHTS || insight == InsightsView.MAIN) ScreenHeader(tab, profile.name) { openSettings() }
-                    } else {
+                    } else if (page != Page.SETTINGS) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(28.dp), tint = Palette.Brand)
                             Spacer(Modifier.width(10.dp))
@@ -241,8 +240,14 @@ private fun Screens(
                                             part = SettingsPart.UPDATE
                                             page = Page.SETTINGS
                                         },
+                                        openReport = {
+                                            insight = InsightsView.REPORT
+                                            tab = Tab.INSIGHTS
+                                        },
                                     ) {
-                                        insight = InsightsView.REPORT
+                                        insight = InsightsView.DETAIL
+                                        measure = it
+                                        span = 7
                                         tab = Tab.INSIGHTS
                                     }
                                     Tab.SLEEP -> SleepScreen(state, profile, viewModel, { page = Page.BAND }, viewModel::saveProfile)

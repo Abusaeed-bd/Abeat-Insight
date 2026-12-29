@@ -27,11 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -75,7 +72,7 @@ fun IconChip(art: Art, color: Color, moving: Boolean = true, tempo: Int? = null)
 fun CardHead(title: String, art: Art, color: Color, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         IconChip(art, color)
-        Text(title, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         trailing()
     }
 }
@@ -84,7 +81,7 @@ fun CardHead(title: String, art: Art, color: Color, trailing: @Composable () -> 
 @Composable
 fun BigValue(value: String, unit: String = "", color: Color = Palette.Ink, size: Int = 30) {
     Row {
-        Text(value, Modifier.alignByBaseline(), color = color, fontFamily = NumberFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, maxLines = 1)
+        Text(value, Modifier.alignByBaseline(), color = color, fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = size.sp, maxLines = 1)
         if (unit.isNotEmpty()) Text(" $unit", Modifier.alignByBaseline(), color = Palette.Muted, fontSize = 14.sp)
     }
 }
@@ -96,8 +93,8 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
         text,
         modifier.clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp),
         color = color,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
     )
 }
 
@@ -114,57 +111,15 @@ fun GrowBar(fraction: Float, color: Color, height: Dp = 6.dp) {
     }
 }
 
-/** Closed rings, one inside the other, each filled to its share. */
-@Composable
-fun Rings(
-    parts: List<Pair<Float, Color>>,
-    diameter: Dp,
-    description: String,
-    centre: @Composable () -> Unit,
-) {
-    val entrance = rememberEntrance()
-    Box(Modifier.size(diameter).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(diameter)) {
-            val width = 11.dp.toPx()
-            parts.forEachIndexed { i, (share, color) ->
-                val inset = width / 2 + i * (width + 4.dp.toPx())
-                val box = Size(size.width - inset * 2, size.height - inset * 2)
-                drawArc(color.copy(alpha = 0.16f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(width))
-                val sweep = 360f * share.coerceIn(0f, 1f) * entrance.value
-                if (sweep > 0f) drawArc(color, -90f, sweep, false, Offset(inset, inset), box, style = Stroke(width, cap = StrokeCap.Round))
-            }
-        }
-        centre()
-    }
-}
-
 private val HEADER_DAY = DateTimeFormatter.ofPattern("EEE · d MMM", Locale.ENGLISH)
 
-/** The top of every tab except Today: what it is about, the date and the person. */
+/** The top of every tab except Today: its name, the day it shows and the person. */
 @Composable
 fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
-    val (art, color) = when (tab) {
-        Tab.SLEEP -> Glyph.SLEEP to Palette.Sleep
-        Tab.BODY -> Glyph.BODY to Palette.Heart
-        Tab.ACTIVITY -> Glyph.ACTIVITY to Palette.Move
-        else -> Glyph.INSIGHTS to Palette.Brand
-    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconChip(art, color)
         Column(Modifier.weight(1f)) {
-            Text(
-                HEADER_DAY.format(LocalDay.current).uppercase(Locale.ENGLISH),
-                color = Palette.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp,
-            )
-            Text(tr(tab.en, tab.bn), fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, fontSize = 27.sp)
-            Muted(
-                when (tab) {
-                    Tab.SLEEP -> tr("How long and how well you slept", "কতক্ষণ আর কেমন ঘুম হলো")
-                    Tab.BODY -> tr("Heart and other body signals", "হার্ট আর শরীরের অন্য সংকেত")
-                    Tab.ACTIVITY -> tr("Walking, exercise and calories", "হাঁটা, ব্যায়াম আর ক্যালরি")
-                    else -> tr("What is changing over time", "সময়ের সাথে কী বদলাচ্ছে")
-                },
-            )
+            Text(tr(tab.en, tab.bn), fontFamily = HeadingFont, fontWeight = FontWeight.Medium, fontSize = 27.sp, lineHeight = 33.sp)
+            Text(HEADER_DAY.format(LocalDay.current), color = Palette.Muted, fontSize = 14.sp, lineHeight = 18.sp)
         }
         ProfileButton(name, onProfile)
     }
@@ -172,5 +127,5 @@ fun ScreenHeader(tab: Tab, name: String, onProfile: () -> Unit) {
 
 @Composable
 fun ProfileButton(name: String, onClick: () -> Unit) {
-    Avatar(name, 44, Modifier.clip(CircleShape).border(2.dp, Palette.Brand, CircleShape).clickable(onClick = onClick))
+    Avatar(name, 44, Modifier.clip(CircleShape).border(1.5.dp, Palette.Brand, CircleShape).clickable(onClick = onClick))
 }

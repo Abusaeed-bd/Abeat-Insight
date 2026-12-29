@@ -42,7 +42,7 @@ fun tr(en: String, bn: String): String =
 @Composable
 fun Title(text: String, sub: String? = null) {
     Column {
-        Text(text, fontFamily = HeadingFont, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, fontFamily = HeadingFont, fontSize = 25.sp, fontWeight = FontWeight.Medium)
         if (sub != null) Muted(sub)
     }
 }
@@ -77,7 +77,7 @@ fun Line(label: String, value: String, sub: String? = null, color: Color = Local
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 14.sp)
+            Text(label, fontSize = 15.sp)
             if (sub != null) Muted(sub)
         }
         Text(value, color = color, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)

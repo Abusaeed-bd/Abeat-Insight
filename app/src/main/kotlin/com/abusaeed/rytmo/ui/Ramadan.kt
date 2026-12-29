@@ -88,7 +88,7 @@ fun RamadanChoices(viewModel: HomeViewModel) {
             tr("Ramadan mode", "রমজান মোড"), fast != null,
             { on -> viewModel.setRamadan(on) },
             sub = tr("Changes advice, water counting and coach questions", "পরামর্শ, পানির হিসাব আর কোচের প্রশ্ন বদলায়"),
-            icon = Glyph.SLEEP, tint = Palette.Energy,
+            icon = Glyph.SLEEP,
         )
         if (fast != null) {
             Divide()

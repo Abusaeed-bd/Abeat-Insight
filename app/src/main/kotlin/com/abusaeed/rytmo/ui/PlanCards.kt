@@ -60,7 +60,7 @@ fun LoadWeekCard(state: HomeState, profile: Profile) {
     val from = today.with(TemporalAdjusters.previousOrSame(LocalPrefs.current.weekStart))
     val week = state.days.filter { !it.date.isBefore(from) && !it.date.isAfter(today) }.mapNotNull { it.load }
     val average = if (week.isEmpty()) null else decimal(week.average())
-    FoldCard("activity.load", tr("Load this week", "এই সপ্তাহের লোড"), Glyph.LOAD, Palette.MoveDeep, average, tint = null) {
+    FoldCard("activity.load", tr("Load this week", "এই সপ্তাহের লোড"), average, first = true) {
         if (profile.age == 0) {
             Muted(tr("Add your date of birth to see Load.", "Load দেখতে জন্ম তারিখ দিন।"))
             return@FoldCard
@@ -98,7 +98,7 @@ fun ResilienceCard(state: HomeState, profile: Profile) {
             Resilience.STRAINED -> tr("Strained", "চাপে আছে")
         }
     }
-    FoldCard("body.resilience", tr("Resilience", "সহনশক্তি"), Glyph.RESILIENCE, Palette.Brand, level) {
+    FoldCard("body.resilience", tr("Resilience", "সহনশক্তি"), level) {
         when (result) {
             is ResilienceResult.Learning -> {
                 Muted(
