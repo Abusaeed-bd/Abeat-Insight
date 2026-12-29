@@ -68,6 +68,7 @@ jobs:
       # Maven Central sometimes turns GitHub's machines away while Robolectric fetches its copy of
       # Android. Then the tests run once more with Google's mirror of it; a real failure fails again.
       - name: Test the app (database updates, copies, crash report, pages)
+        timeout-minutes: 8
         run: |
           set -o pipefail
           bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee test.log && exit 0

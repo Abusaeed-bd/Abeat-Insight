@@ -49,6 +49,7 @@ android {
             isIncludeAndroidResources = true
             // Robolectric fetches its copy of Android by itself; this names another place to get it from.
             all { test ->
+                test.testLogging.showStandardStreams = true
                 test.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
                 System.getenv("ROBOLECTRIC_REPO")?.let { test.systemProperty("robolectric.dependency.repo.url", it) }
             }

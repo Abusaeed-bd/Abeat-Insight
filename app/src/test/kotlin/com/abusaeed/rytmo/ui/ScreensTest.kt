@@ -146,6 +146,8 @@ class ScreensTest {
     private val privacy = Privacy(cloudBackup = true, lastBackup = 0, askAboutBackup = false, appLock = false, hideScreen = false)
 
     private fun shoot(name: String, look: Look = Look.BLACK, shows: List<String> = emptyList(), page: @Composable (HomeViewModel) -> Unit) {
+        val began = System.currentTimeMillis()
+        println("page $name")
         val application = RuntimeEnvironment.getApplication()
         shadowOf(application.packageManager).addActivityIfNotPresent(ComponentName(application, ComponentActivity::class.java))
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
@@ -168,7 +170,7 @@ class ScreensTest {
             }
         }
         // In small steps, so that what moves into place gets its frames.
-        repeat(80) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
+        repeat(50) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
         val view = activity.window.decorView
         assertTrue("$name has a size", view.width > 0 && view.height > 0)
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -181,6 +183,7 @@ class ScreensTest {
             (0 until text.lineCount).any { text.isLineEllipsized(it) || text.getLineRight(it) - text.getLineLeft(it) > text.size.width + 1f }
         }.map { it.layoutInput.text.text }.distinct()
         controller.pause().stop().destroy()
+        println("page $name took ${System.currentTimeMillis() - began} ms")
         if (cut.isNotEmpty()) problems.addError(AssertionError("$name on ${view.width / 2}dp cuts: ${cut.joinToString(" | ")}"))
     }
 
